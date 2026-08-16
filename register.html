@@ -1,0 +1,114 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="description" content="Register your team for Narxoz CTF, an international cybersecurity competition hosted by NarXploit and Narxoz University." />
+  <meta name="theme-color" content="#0a0a0e" />
+  <title>Narxoz CTF · Registration</title>
+
+  <link rel="icon" href="/assets/img/favicon.svg" type="image/svg+xml" />
+  <link rel="alternate icon" href="/assets/img/favicon.ico" />
+  <link rel="preload" href="/assets/fonts/space-grotesk-700-latin.woff2" as="font" type="font/woff2" crossorigin />
+  <link rel="stylesheet" href="/assets/css/fonts.css" />
+  <link rel="stylesheet" href="/assets/css/styles.css" />
+  <link rel="stylesheet" href="/assets/css/register.css?v=20260816-2" />
+</head>
+<body class="registration-page">
+  <header class="registration-nav">
+    <div class="container registration-nav__inner">
+      <a class="brand" href="/" aria-label="NarXploit home">
+        <span class="wordmark">NAR<span class="x">X</span>PLOIT</span>
+      </a>
+      <a class="btn btn--ghost btn--sm" href="/#events">← Back to events</a>
+    </div>
+  </header>
+
+  <main class="registration-main">
+    <div class="container registration-layout">
+      <section class="registration-intro" aria-labelledby="registration-title">
+        <span class="eyebrow">International CTF · Registration</span>
+        <h1 id="registration-title" data-registration-name>Narxoz CTF</h1>
+        <p class="registration-date" data-registration-date>10 October 2026</p>
+        <p class="registration-blurb" data-registration-blurb>
+          An international jeopardy-style cybersecurity competition hosted by NarXploit and Narxoz University.
+        </p>
+
+        <div class="registration-facts" aria-label="Event details">
+          <div><span>format</span><b>Jeopardy-style CTF</b></div>
+          <div><span>scope</span><b>International</b></div>
+          <div><span>host</span><b>NarXploit · Narxoz University</b></div>
+        </div>
+
+        <div class="registration-prizes">
+          <h2>Prize fund</h2>
+          <div class="registration-prizes__grid" data-registration-prizes></div>
+        </div>
+      </section>
+
+      <section class="registration-card" aria-labelledby="team-form-title">
+        <div class="registration-card__head">
+          <span class="registration-card__step">01 / team application</span>
+          <h2 id="team-form-title">Register your team</h2>
+          <p>Teams may include up to five people. Add complete contact and experience details for every member.</p>
+        </div>
+
+        <form id="registrationForm" class="registration-form">
+          <div class="registration-form__row">
+            <label>
+              <span>Team name *</span>
+              <input name="teamName" type="text" maxlength="80" autocomplete="organization" required />
+            </label>
+            <label>
+              <span>Members count *</span>
+              <select name="teamSize" id="teamSize" required>
+                <option value="1">1 person</option>
+                <option value="2">2 people</option>
+                <option value="3">3 people</option>
+                <option value="4">4 people</option>
+                <option value="5">5 people</option>
+              </select>
+            </label>
+          </div>
+
+          <div class="member-editor">
+            <div class="member-editor__head">
+              <div>
+                <span class="registration-card__step">02 / team members</span>
+                <h3>Member details</h3>
+              </div>
+              <span class="member-editor__hint">Member 1 is the captain</span>
+            </div>
+            <div id="memberTabs" class="member-tabs" role="tablist" aria-label="Team members"></div>
+            <div id="memberPanels"></div>
+          </div>
+
+          <label class="registration-honeypot" aria-hidden="true">
+            <span>Website</span>
+            <input name="website" type="text" tabindex="-1" autocomplete="off" />
+          </label>
+
+          <label class="registration-consent">
+            <input name="consent" type="checkbox" required />
+            <span>I confirm that the information is correct and consent to the collection and processing of this data for organizing Narxoz CTF.</span>
+          </label>
+
+          <button class="btn btn--primary registration-submit" type="submit">Submit registration →</button>
+          <p id="registrationStatus" class="registration-status" role="status" aria-live="polite"></p>
+          <noscript><p class="registration-status">JavaScript is required to submit a team registration.</p></noscript>
+        </form>
+      </section>
+    </div>
+  </main>
+
+  <footer class="registration-footer">
+    <div class="container">
+      <span>Narxoz CTF 2026</span>
+      <a data-registration-email href="#">Contact organizers</a>
+    </div>
+  </footer>
+
+  <script src="/data/content.js"></script>
+  <script src="/assets/js/register.js?v=20260816-2"></script>
+</body>
+</html>

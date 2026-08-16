@@ -1,0 +1,30 @@
+# Secrets — NEVER commit
+admin-config.json
+*.secret
+.env
+.env.*
+
+# Local research/test captures (may contain tokens or credentials)
+narxoz_test/
+
+# Admin content backups (local only)
+data/backups/
+
+# Private CTF registrations (contains personal data)
+data/registrations.json
+
+# Node
+node_modules/
+npm-debug.log*
+
+# OS / editor
+.DS_Store
+*.swp
+
+# Local AI/editor workspace metadata
+.agents/
+.claude/
+.codex/
+
+# Git metadata workaround for restricted workspace environments
+.git-local/

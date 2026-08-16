@@ -1,0 +1,272 @@
+<!DOCTYPE html>
+<html lang="en" class="no-js">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>NarXploit — Student Cybersecurity Community</title>
+  <meta name="description" content="NarXploit is a student cybersecurity community that started as a CTF team and grew into a home for red team, blue team, and NarXploit Academy. Learn to hack — ethically, and from scratch. No experience required." />
+  <meta name="theme-color" content="#0a0a0e" />
+
+  <!-- Open Graph / social -->
+  <meta property="og:type" content="website" />
+  <meta property="og:title" content="NarXploit — Student Cybersecurity Community" />
+  <meta property="og:description" content="Started as a CTF team. Grew into a community. Learn to hack, ethically and from scratch — no experience required." />
+  <meta property="og:image" content="assets/img/og-image.png" />
+  <meta name="twitter:card" content="summary_large_image" />
+
+  <!-- Icons -->
+  <link rel="icon" href="assets/img/favicon.svg" type="image/svg+xml" />
+  <link rel="alternate icon" href="assets/img/favicon.ico" />
+  <link rel="apple-touch-icon" href="assets/img/apple-touch-icon.png" />
+
+  <!-- Fonts (self-hosted) + styles -->
+  <link rel="preload" href="assets/fonts/space-grotesk-700-latin.woff2" as="font" type="font/woff2" crossorigin />
+  <link rel="stylesheet" href="assets/css/fonts.css" />
+  <link rel="stylesheet" href="assets/css/styles.css" />
+
+  <script>document.documentElement.classList.remove('no-js');</script>
+</head>
+<body>
+  <a class="skip" href="#programs">Skip to content</a>
+
+  <!-- ============================ NAV ============================ -->
+  <header class="nav" id="nav">
+    <div class="container nav__inner">
+      <a class="brand" href="#top" aria-label="NarXploit home">
+        <span class="wordmark">NAR<span class="x">X</span>PLOIT</span>
+      </a>
+      <nav class="nav__links" aria-label="Primary">
+        <a href="#about">About</a>
+        <a href="#programs">What We Do</a>
+        <a href="#divisions">Divisions</a>
+        <a href="#learn">Getting Started</a>
+        <a href="#events">Events</a>
+        <a href="#members">Members</a>
+        <a href="#achievements">Achievements</a>
+      </nav>
+      <div class="nav__cta">
+        <a class="btn btn--primary btn--sm" data-telegram href="#join">Join Telegram</a>
+        <button class="nav__burger" id="burger" aria-label="Menu" aria-expanded="false">
+          <span></span><span></span><span></span>
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <p class="nojs">This site is more fun with JavaScript on — content lists load dynamically.</p>
+
+  <main id="top">
+
+    <!-- ============================ HERO ============================ -->
+    <section class="hero container" id="home">
+      <div class="hero__grid">
+        <div>
+          <span class="hero__status"><span class="dot"></span> <span data-status>student cybersecurity community</span></span>
+          <h1 class="hero__title">
+            NAR<span class="x">X</span>PLOIT
+          </h1>
+          <p class="hero__sub" data-tagline>
+            <b>Started as a CTF team. Grew into a community.</b> Learn to hack — ethically and from scratch.
+          </p>
+          <div class="hero__actions">
+            <a class="btn btn--primary" data-telegram href="#join">▶ Join our Telegram</a>
+            <a class="btn btn--ghost" href="#learn">Getting Started</a>
+          </div>
+          <div style="margin-top:1.6rem"><span class="meet-chip" data-meetchip></span></div>
+          <div class="hero__stats" data-stats></div>
+        </div>
+
+        <!-- signature terminal -->
+        <div class="terminal" aria-hidden="true">
+          <div class="terminal__bar">
+            <span class="terminal__dots"><i></i><i></i><i></i></span>
+            <span class="terminal__title" data-term-title>narxploit@campus: ~</span>
+          </div>
+          <div class="terminal__body" id="term"></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ============================ MARQUEE ============================ -->
+    <div class="marquee" aria-hidden="true">
+      <div class="marquee__track" data-marquee></div>
+    </div>
+
+    <!-- ============================ ABOUT ============================ -->
+    <section class="section" id="about">
+      <div class="container">
+        <div class="section-head reveal">
+          <span class="eyebrow">01 — About</span>
+          <h2 class="section-title">Born in a <span class="hl">CTF arena</span>. Raised into a community.</h2>
+        </div>
+        <div class="about__grid">
+          <div class="reveal">
+            <p style="color:var(--muted); font-size:1.05rem">
+              NarXploit began as a small university <b style="color:var(--text)">CTF team</b> — a handful of students
+              staying late to break challenges. Winning was fun, but teaching each other turned out to be better.
+              So we grew: workshops, study groups, a red team and a blue team, guest talks, and our own annual CTF.
+              Today NarXploit is a full <b style="color:var(--text)">student cybersecurity community</b> where the
+              competitive edge and the open door live under one roof.
+            </p>
+            <div class="beginner">
+              <div class="beginner__badge">beginner&nbsp;friendly</div>
+              <p>New here? Good. We teach everything from the ground up — terminal, web, crypto, reversing,
+                 exploitation. <b>No prerequisites, any major, any year.</b> Your first meeting is your first lesson.</p>
+            </div>
+          </div>
+          <div class="reveal" data-delay="1">
+            <div class="values" data-values></div>
+            <div class="timeline" data-timeline></div>
+            <p style="margin-top:1.6rem; font-family:var(--f-mono); font-size:0.82rem; color:var(--dim)" data-ethics></p>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ============================ PROGRAMS ============================ -->
+    <section class="section" id="programs">
+      <div class="container">
+        <div class="section-head reveal">
+          <span class="eyebrow">02 — What We Do</span>
+          <h2 class="section-title">Four ways to <span class="hl">get in</span>.</h2>
+          <p class="section-lead">Pick a pillar — or bounce between all of them. There's no single track here.</p>
+        </div>
+        <div class="grid grid--4" data-programs></div>
+      </div>
+    </section>
+
+    <!-- ============================ DIVISIONS ============================ -->
+    <section class="section" id="divisions">
+      <div class="container">
+        <div class="section-head reveal">
+          <span class="eyebrow">03 — Divisions</span>
+          <h2 class="section-title">The CTF team is the <span class="hl">core</span>. The community is the <span class="hl">orbit</span>.</h2>
+          <p class="section-lead">Drop-in tracks are marked <span class="pill pill--open">open</span> — just show up.
+            Competition squads are <span class="pill pill--tryout">tryout</span>. Every beginner starts in NarXploit Academy.</p>
+        </div>
+        <div class="grid grid--2" data-divisions></div>
+      </div>
+    </section>
+
+    <!-- ============================ LEARN / GETTING STARTED ============================ -->
+    <section class="section" id="learn">
+      <div class="container">
+        <div class="section-head reveal">
+          <span class="eyebrow">04 — Getting Started</span>
+          <h2 class="section-title"><span class="hl">NarXploit Academy</span> — zero to your first flag.</h2>
+          <p class="section-lead">A weekly beginner curriculum built around hands-on practice. Come as you are.</p>
+        </div>
+        <div class="academy reveal" data-academy></div>
+      </div>
+    </section>
+
+    <!-- ============================ EVENTS ============================ -->
+    <section class="section" id="events">
+      <div class="container">
+        <div class="section-head reveal">
+          <span class="eyebrow">05 — Events</span>
+          <h2 class="section-title">Something happening <span class="hl">every week</span>.</h2>
+          <p class="section-lead"><span class="meet-chip" data-meetchip></span></p>
+        </div>
+
+        <!-- flagship CTF marquee -->
+        <div class="card reveal" data-flagship style="margin-bottom:2rem; border-color:var(--red-line)"></div>
+
+        <div class="grid" style="gap:0.9rem" data-events></div>
+      </div>
+    </section>
+
+    <!-- ============================ MEMBERS ============================ -->
+    <section class="section" id="members">
+      <div class="container">
+        <div class="section-head reveal">
+          <span class="eyebrow">06 — Members</span>
+          <h2 class="section-title">The <span class="hl">operators</span>.</h2>
+          <p class="section-lead">Handles, not headshots — we keep it privacy-safe.</p>
+        </div>
+        <h3 style="font-family:var(--f-mono); font-size:0.9rem; color:var(--dim); letter-spacing:0.08em; text-transform:uppercase; margin-bottom:1.2rem">// active</h3>
+        <div class="grid grid--4" data-members-active></div>
+        <h3 data-members-emeritus-title style="font-family:var(--f-mono); font-size:0.9rem; color:var(--dim); letter-spacing:0.08em; text-transform:uppercase; margin:2.4rem 0 1.2rem">// emeritus</h3>
+        <div class="grid grid--4" data-members-emeritus></div>
+      </div>
+    </section>
+
+    <!-- ============================ ACHIEVEMENTS ============================ -->
+    <section class="section" id="achievements">
+      <div class="container">
+        <div class="section-head reveal">
+          <span class="eyebrow">07 — Achievements</span>
+          <h2 class="section-title">Receipts, not <span class="hl">bragging</span>.</h2>
+          <p class="section-lead">Curated highlights from our competitions and community.</p>
+        </div>
+        <div class="ach-list reveal" data-achievements></div>
+      </div>
+    </section>
+
+    <!-- ============================ JOIN ============================ -->
+    <section class="section" id="join">
+      <div class="container">
+        <div class="join reveal">
+          <div class="join__grid">
+            <div>
+              <span class="eyebrow">08 — Join</span>
+              <h2>No application. No prerequisites. <span style="color:var(--red)">Just show up.</span></h2>
+              <p>Experience required: none. Telegram is basically the whole club — join it, come to a
+                 meeting, try a challenge whenever you feel like it.</p>
+              <div style="margin:1.4rem 0"><span class="meet-chip" data-meetchip></span></div>
+              <div class="hero__actions">
+                <a class="btn btn--primary" data-telegram href="#">▶ Join our Telegram</a>
+              </div>
+            </div>
+            <div class="steps" data-steps></div>
+          </div>
+        </div>
+
+        <!-- FAQ -->
+        <div style="margin-top:3rem">
+          <h3 style="font-size:1.3rem; margin-bottom:1.2rem" class="reveal">Questions beginners actually ask</h3>
+          <div class="faq reveal" data-faq></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ============================ SPONSORS ============================ -->
+    <section class="section section--tight" id="sponsors">
+      <div class="container">
+        <div class="split">
+          <div class="reveal">
+            <span class="eyebrow">09 — Sponsors</span>
+            <h2 class="section-title" style="font-size:clamp(1.5rem,3.4vw,2.2rem)">Back the next generation of defenders.</h2>
+            <p class="section-lead">Sponsoring NarXploit puts your brand in front of the most driven security
+              students on campus — and directly funds infra, prizes, and travel to competitions.</p>
+            <a class="btn btn--ghost" data-mail href="#" style="margin-top:1.2rem">Sponsor us →</a>
+          </div>
+          <div class="sponsors reveal" data-delay="1" data-sponsors></div>
+        </div>
+      </div>
+    </section>
+
+  </main>
+
+  <!-- ============================ FOOTER ============================ -->
+  <footer class="footer">
+    <div class="container">
+      <div class="footer__inner">
+        <div>
+          <span class="wordmark" style="font-size:1.1rem">NAR<span class="x">X</span>PLOIT</span>
+          <p style="margin-top:0.5rem" data-footer-meet></p>
+          <p style="margin-top:0.3rem; max-width:44ch" data-ethics></p>
+        </div>
+        <div class="footer__links" data-socials></div>
+      </div>
+      <p style="margin-top:1.6rem; font-family:var(--f-mono); font-size:0.75rem; color:var(--faint)">
+        <span data-copyright></span> · built by operators, for operators ·
+        <a href="#top" style="color:var(--dim)">back to top ↑</a>
+      </p>
+    </div>
+  </footer>
+
+  <script src="data/content.js"></script>
+  <script src="assets/js/main.js?v=20260816-3"></script>
+</body>
+</html>
