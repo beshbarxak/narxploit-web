@@ -30,7 +30,11 @@ const registrations = require("./lib/registrations");
 
 const ROOT = path.resolve(__dirname, "..");
 const ADMIN_DIR = path.join(__dirname, "..", "admin");
-const CONFIG_PATH = path.join(ROOT, "admin-config.json");
+const CONFIG_PATHS = [
+  process.env.ADMIN_CONFIG_PATH,
+  "/etc/secrets/admin-config.json",
+  path.join(ROOT, "admin-config.json"),
+].filter(Boolean);
 
 const ON_RENDER = process.env.RENDER === "true";
 const PORT = parseInt(process.env.PORT || "4321", 10);
@@ -42,13 +46,27 @@ const INLINE_BOOT_HASH = "sha256-tuKyZn/3ycw/MNMDii/kvSPrelo6SCsJSecqb1n2neg="; 
 
 /* ------------------------------- config -------------------------------------- */
 let config = null;
-function loadConfig() {
-  try {
-    config = JSON.parse(fs.readFileSync(CONFIG_PATH, "utf8"));
-    if (!config.passwordHash) config = null;
-  } catch { config = null; }
+async function loadConfig() {
+  const envPassword = process.env.ADMIN_PASSWORD;
+  if (envPassword != null) {
+    if (envPassword.length < 12) {
+      throw new Error("ADMIN_PASSWORD must contain at least 12 characters");
+    }
+    config = { passwordHash: await auth.hashPassword(envPassword) };
+    delete process.env.ADMIN_PASSWORD;
+    return;
+  }
+
+  for (const configPath of CONFIG_PATHS) {
+    try {
+      const candidate = JSON.parse(fs.readFileSync(configPath, "utf8"));
+      if (candidate.passwordHash) {
+        config = candidate;
+        return;
+      }
+    } catch { /* try the next supported location */ }
+  }
 }
-loadConfig();
 
 /* ------------------------------- helpers ------------------------------------- */
 const MIME = {
@@ -337,15 +355,23 @@ const server = http.createServer((req, res) => {
 server.requestTimeout = 15000;
 server.headersTimeout = 10000;
 
-server.listen(PORT, HOST, () => {
-  const mode = config ? "configured" : "NOT configured (run: node server/setup.js)";
-  const loopback = HOST === "127.0.0.1" || HOST === "::1" || HOST === "localhost";
-  if (!loopback && !FORCE_SECURE && !TRUST_PROXY) {
-    console.warn(
-      "\n  ⚠  SECURITY WARNING: bound to non-loopback address (" + HOST + ") without TLS awareness.\n" +
-      "     The session cookie will be sent WITHOUT the Secure flag over plain HTTP, and the login\n" +
-      "     rate-limit keys on the socket IP. Front this with an HTTPS reverse proxy and set\n" +
-      "     SECURE_COOKIES=1 (and TRUST_PROXY=1) before exposing it to a network.\n");
-  }
-  console.log(`NarXploit server → http://${HOST}:${PORT}  | admin: http://${HOST}:${PORT}/admin  | ${mode}`);
+async function start() {
+  await loadConfig();
+  server.listen(PORT, HOST, () => {
+    const mode = config ? "configured" : "NOT configured (set ADMIN_PASSWORD or run: node server/setup.js)";
+    const loopback = HOST === "127.0.0.1" || HOST === "::1" || HOST === "localhost";
+    if (!loopback && !FORCE_SECURE && !TRUST_PROXY) {
+      console.warn(
+        "\n  ⚠  SECURITY WARNING: bound to non-loopback address (" + HOST + ") without TLS awareness.\n" +
+        "     The session cookie will be sent WITHOUT the Secure flag over plain HTTP, and the login\n" +
+        "     rate-limit keys on the socket IP. Front this with an HTTPS reverse proxy and set\n" +
+        "     SECURE_COOKIES=1 (and TRUST_PROXY=1) before exposing it to a network.\n");
+    }
+    console.log(`NarXploit server → http://${HOST}:${PORT}  | admin: http://${HOST}:${PORT}/admin  | ${mode}`);
+  });
+}
+
+start().catch((error) => {
+  console.error("Could not start NarXploit server:", error.message);
+  process.exit(1);
 });
