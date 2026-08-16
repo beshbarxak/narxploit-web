@@ -1,0 +1,12 @@
+{
+  "name": "narxploit-web",
+  "version": "1.0.0",
+  "private": true,
+  "description": "NarXploit community website, registration API, and admin panel",
+  "scripts": {
+    "start": "node server/server.js"
+  },
+  "engines": {
+    "node": ">=20 <25"
+  }
+}
