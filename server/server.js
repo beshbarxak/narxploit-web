@@ -32,10 +32,11 @@ const ROOT = path.resolve(__dirname, "..");
 const ADMIN_DIR = path.join(__dirname, "..", "admin");
 const CONFIG_PATH = path.join(ROOT, "admin-config.json");
 
+const ON_RENDER = process.env.RENDER === "true";
 const PORT = parseInt(process.env.PORT || "4321", 10);
-const HOST = process.env.HOST || "127.0.0.1";
-const FORCE_SECURE = process.env.SECURE_COOKIES === "1";
-const TRUST_PROXY = process.env.TRUST_PROXY === "1"; // only then trust X-Forwarded-* headers
+const HOST = process.env.HOST || (ON_RENDER ? "0.0.0.0" : "127.0.0.1");
+const FORCE_SECURE = process.env.SECURE_COOKIES === "1" || ON_RENDER;
+const TRUST_PROXY = process.env.TRUST_PROXY === "1" || ON_RENDER; // only trust X-Forwarded-* on known proxy deployments
 const BODY_LIMIT = 512 * 1024; // 512 KB
 const INLINE_BOOT_HASH = "sha256-tuKyZn/3ycw/MNMDii/kvSPrelo6SCsJSecqb1n2neg="; // index.html bootstrap script
 
