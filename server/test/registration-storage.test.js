@@ -35,7 +35,6 @@ function fakePostgres() {
           team_name: params[5],
           team_size: params[6],
           members: JSON.parse(params[7]),
-          last_notification: params[8] ? JSON.parse(params[8]) : null,
         };
         rows.unshift(row);
         return { rows: [row] };
@@ -51,7 +50,6 @@ function fakePostgres() {
         if (!row) return { rows: [] };
         row.status = params[1];
         row.updated_at = new Date();
-        if (params[2]) row.last_notification = JSON.parse(params[2]);
         return { rows: [row] };
       }
       throw new Error(`Unexpected SQL in test: ${normalized}`);
@@ -89,9 +87,8 @@ test("PostgreSQL storage keeps registrations and status changes", async (t) => {
   assert.equal((await registrations.loadRegistrations())[0].teamName, "Persistent Team");
   assert.equal((await registrations.findRegistration(created.id)).status, "new");
 
-  const updated = await registrations.updateStatus(created.id, "reviewing", { sent: false });
+  const updated = await registrations.updateStatus(created.id, "reviewing");
   assert.equal(updated.status, "reviewing");
-  assert.equal(updated.lastNotification, undefined);
 });
 
 test("Render refuses to start without persistent registration storage", async (t) => {

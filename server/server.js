@@ -27,7 +27,6 @@ const { loadContent, saveContent } = require("./lib/content");
 const { SCHEMA, ADMIN_SECTIONS, ORDER } = require("./lib/schema");
 const { validateContent } = require("./lib/validate");
 const registrations = require("./lib/registrations");
-const email = require("./lib/email");
 
 const ROOT = path.resolve(__dirname, "..");
 const ADMIN_DIR = path.join(__dirname, "..", "admin");
@@ -302,34 +301,13 @@ async function handleApi(req, res, pathname) {
     if (!registrations.ALLOWED_STATUSES.has(nextStatus)) {
       return sendJson(res, 400, { error: "invalid registration or status" });
     }
-    let current;
-    try { current = await registrations.findRegistration(id); }
-    catch { return sendJson(res, 500, { error: "could not read registration" }); }
-    if (!current) return sendJson(res, 400, { error: "invalid registration or status" });
-
-    let notification = { sent: false, skipped: true };
-    if (current.status !== nextStatus && email.DELIVERY_STATUSES.has(nextStatus)) {
-      try {
-        notification = await email.sendRegistrationStatusEmail(current, nextStatus);
-      } catch (error) {
-        return sendJson(res, 502, {
-          error: "Status was not changed because the notification email could not be sent.",
-          detail: error && error.message ? error.message : "Unknown email delivery error.",
-        });
-      }
-    }
-
     let updated;
-    try { updated = await registrations.updateStatus(id, nextStatus, notification); }
+    try { updated = await registrations.updateStatus(id, nextStatus); }
     catch {
-      return sendJson(res, 500, {
-        error: notification.sent
-          ? "Email was sent, but the registration status could not be saved."
-          : "Could not update registration status.",
-      });
+      return sendJson(res, 500, { error: "Could not update registration status." });
     }
     if (!updated) return sendJson(res, 400, { error: "invalid registration or status" });
-    return sendJson(res, 200, { ok: true, registration: updated, notification });
+    return sendJson(res, 200, { ok: true, registration: updated });
   }
 
   if (pathname === "/api/content" && req.method === "PUT") {

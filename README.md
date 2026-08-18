@@ -78,8 +78,6 @@ swap the sample `stats` / `members` / `achievements` for real data.
 - **Admin and registration server:** **only expose it over HTTPS.**
   See [SECURITY.md](SECURITY.md) for the required production settings (`SECURE_COOKIES=1`, `TRUST_PROXY=1`,
   reverse proxy). Never expose the admin over plain HTTP.
-- **Approved/rejected email notifications:** configure `BREVO_API_KEY` and `EMAIL_FROM` on the host.
-  `EMAIL_FROM` must be a sender verified in Brevo. Notifications go to the team captain.
 
 ## 🔒 Security
 

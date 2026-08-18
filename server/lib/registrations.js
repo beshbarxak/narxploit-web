@@ -28,8 +28,7 @@ const CREATE_TABLE_SQL = `
     event text NOT NULL,
     team_name text NOT NULL,
     team_size smallint NOT NULL CHECK (team_size BETWEEN 1 AND 5),
-    members jsonb NOT NULL,
-    last_notification jsonb
+    members jsonb NOT NULL
   )
 `;
 
@@ -165,14 +164,13 @@ function findFileRegistration(id) {
   return loadFileRegistrations().find((item) => item.id === id) || null;
 }
 
-function updateFileStatus(id, status, notification) {
+function updateFileStatus(id, status) {
   if (!/^[a-f0-9]{24}$/.test(String(id)) || !ALLOWED_STATUSES.has(status)) return null;
   const registrations = loadFileRegistrations();
   const registration = registrations.find((item) => item.id === id);
   if (!registration) return null;
   registration.status = status;
   registration.updatedAt = new Date().toISOString();
-  if (notification && notification.sent) registration.lastNotification = notification;
   atomicFileWrite(registrations);
   return registration;
 }
@@ -194,7 +192,6 @@ function registrationFromRow(row) {
     teamSize: Number(row.team_size),
     members: row.members,
   };
-  if (row.last_notification) registration.lastNotification = row.last_notification;
   return registration;
 }
 
@@ -208,7 +205,6 @@ function registrationValues(registration) {
     registration.teamName,
     registration.teamSize,
     JSON.stringify(registration.members),
-    registration.lastNotification ? JSON.stringify(registration.lastNotification) : null,
   ];
 }
 
@@ -223,9 +219,9 @@ async function insertRegistration(registration, { ignoreConflict = false } = {})
   const conflict = ignoreConflict ? "ON CONFLICT (id) DO NOTHING" : "";
   const result = await pool.query(`
     INSERT INTO registrations
-      (id, created_at, updated_at, status, event, team_name, team_size, members, last_notification)
-    SELECT $1, $2, $3, $4, $5, $6, $7, $8::jsonb, $9::jsonb
-    WHERE (SELECT count(*) FROM registrations) < $10
+      (id, created_at, updated_at, status, event, team_name, team_size, members)
+    SELECT $1, $2, $3, $4, $5, $6, $7, $8::jsonb
+    WHERE (SELECT count(*) FROM registrations) < $9
     ${conflict}
     RETURNING *
   `, [...registrationValues(registration), MAX_REGISTRATIONS]);
@@ -302,19 +298,17 @@ async function findRegistration(id) {
   return registrationFromRow(result.rows[0]);
 }
 
-async function updateStatus(id, status, notification) {
+async function updateStatus(id, status) {
   if (!/^[a-f0-9]{24}$/.test(String(id)) || !ALLOWED_STATUSES.has(status)) return null;
   if (storageMode === "uninitialized") await initializeStorage();
-  if (!pool) return updateFileStatus(id, status, notification);
-  const lastNotification = notification && notification.sent ? JSON.stringify(notification) : null;
+  if (!pool) return updateFileStatus(id, status);
   const result = await pool.query(`
     UPDATE registrations
     SET status = $2,
-        updated_at = now(),
-        last_notification = COALESCE($3::jsonb, last_notification)
+        updated_at = now()
     WHERE id = $1
     RETURNING *
-  `, [id, status, lastNotification]);
+  `, [id, status]);
   return registrationFromRow(result.rows[0]);
 }
 

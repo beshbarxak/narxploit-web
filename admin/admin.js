@@ -335,11 +335,7 @@
           registration.status = nextStatus;
           status.className = `reg-status reg-status--${nextStatus}`;
           applyFilters();
-          const notification = result.data && result.data.notification;
-          const message = notification && notification.sent
-            ? `Registration marked ${nextStatus}. Email sent to ${notification.recipient}`
-            : `Registration marked ${nextStatus}`;
-          toast(message, "ok");
+          toast(`Registration marked ${nextStatus}`, "ok");
         } else {
           status.value = registration.status;
           toast(

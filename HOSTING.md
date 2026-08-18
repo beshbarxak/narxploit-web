@@ -100,9 +100,6 @@ Requirements:
    - `PORT` is read from the environment automatically (platforms set it).
 4. Set `ADMIN_PASSWORD` as a host secret, or run `node server/setup.js --force "a-strong-password"`
    on a server with a persistent disk. Keep `admin-config.json` off git (it already is).
-5. To email the team captain when a registration is approved or rejected, add `BREVO_API_KEY` and
-   `EMAIL_FROM` (for example, `NarXploit <your-verified-address@gmail.com>`) to the service environment.
-   The individual sender address must be verified in Brevo. A terminal status is not saved if delivery fails.
 
 ⚠ **Never expose the admin over plain HTTP.** See [SECURITY.md](SECURITY.md) for the full rationale.
 For a student club, Option A/B + local admin is almost always the better choice.
