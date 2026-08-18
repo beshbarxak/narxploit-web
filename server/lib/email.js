@@ -1,8 +1,8 @@
 "use strict";
 
-/* Transactional registration emails through the Resend HTTPS API. */
+/* Transactional registration emails through the Brevo HTTPS API. */
 
-const API_URL = "https://api.resend.com/emails";
+const API_URL = "https://api.brevo.com/v3/smtp/email";
 const DELIVERY_STATUSES = new Set(["approved", "rejected"]);
 
 function oneLine(value, max = 160) {
@@ -76,14 +76,21 @@ function renderText(message) {
   ].join("\n");
 }
 
+function parseSender(value) {
+  const raw = oneLine(value, 200);
+  const friendly = raw.match(/^(.+?)\s*<([^<>]+)>$/);
+  if (friendly) return { name: oneLine(friendly[1], 70), email: oneLine(friendly[2], 160).toLowerCase() };
+  return { name: "NarXploit", email: raw.toLowerCase() };
+}
+
 async function sendRegistrationStatusEmail(registration, status, options = {}) {
   if (!DELIVERY_STATUSES.has(status)) return { sent: false, skipped: true };
 
   const env = options.env || process.env;
-  const apiKey = env.RESEND_API_KEY;
+  const apiKey = env.BREVO_API_KEY;
   const from = env.EMAIL_FROM;
   if (!apiKey || !from) {
-    throw new Error("Email is not configured. Set RESEND_API_KEY and EMAIL_FROM in Render.");
+    throw new Error("Email is not configured. Set BREVO_API_KEY and EMAIL_FROM in Render.");
   }
 
   const message = messageFor(registration, status);
@@ -101,16 +108,17 @@ async function sendRegistrationStatusEmail(registration, status, options = {}) {
     response = await fetchImpl(API_URL, {
       method: "POST",
       headers: {
-        "Authorization": `Bearer ${apiKey}`,
+        "accept": "application/json",
+        "api-key": apiKey,
         "Content-Type": "application/json",
-        "Idempotency-Key": `narxploit-${registration.id}-${status}`,
       },
       body: JSON.stringify({
-        from,
-        to: [message.recipient],
+        sender: parseSender(from),
+        to: [{ email: message.recipient, name: oneLine(registration.members[0].fullName, 70) }],
         subject: message.subject,
-        text: renderText(message),
-        html: renderHtml(message),
+        htmlContent: renderHtml(message),
+        headers: { "Idempotency-Key": `narxploit-${registration.id}-${status}` },
+        tags: ["registration-status"],
       }),
       signal: controller.signal,
     });
@@ -130,9 +138,9 @@ async function sendRegistrationStatusEmail(registration, status, options = {}) {
   return {
     sent: true,
     recipient: message.recipient,
-    providerId: oneLine(result.id, 100) || null,
+    providerId: oneLine(result.messageId, 160) || null,
     sentAt: new Date().toISOString(),
   };
 }
 
-module.exports = { DELIVERY_STATUSES, messageFor, sendRegistrationStatusEmail };
+module.exports = { DELIVERY_STATUSES, messageFor, parseSender, renderText, sendRegistrationStatusEmail };

@@ -38,25 +38,26 @@ test("registration validation no longer requires or stores a handle", () => {
   assert.equal(Object.hasOwn(result.value.members[0], "handle"), false);
 });
 
-test("approved email is addressed to the captain through Resend", async () => {
+test("approved email is addressed to the captain through Brevo", async () => {
   let request;
   const fetchImpl = async (url, options) => {
     request = { url, options };
-    return { ok: true, status: 200, json: async () => ({ id: "email_123" }) };
+    return { ok: true, status: 201, json: async () => ({ messageId: "email_123" }) };
   };
 
   const result = await sendRegistrationStatusEmail(registration(), "approved", {
-    env: { RESEND_API_KEY: "test-key", EMAIL_FROM: "NarXploit <ctf@example.org>" },
+    env: { BREVO_API_KEY: "test-key", EMAIL_FROM: "NarXploit <ctf@example.org>" },
     fetchImpl,
   });
 
   const payload = JSON.parse(request.options.body);
-  assert.equal(request.url, "https://api.resend.com/emails");
-  assert.equal(request.options.headers.Authorization, "Bearer test-key");
-  assert.equal(request.options.headers["Idempotency-Key"], "narxploit-0123456789abcdef01234567-approved");
-  assert.deepEqual(payload.to, ["alice@example.com"]);
+  assert.equal(request.url, "https://api.brevo.com/v3/smtp/email");
+  assert.equal(request.options.headers["api-key"], "test-key");
+  assert.equal(payload.headers["Idempotency-Key"], "narxploit-0123456789abcdef01234567-approved");
+  assert.deepEqual(payload.sender, { name: "NarXploit", email: "ctf@example.org" });
+  assert.deepEqual(payload.to, [{ email: "alice@example.com", name: "Alice Example" }]);
   assert.match(payload.subject, /approved/);
-  assert.match(payload.text, /Red Fox/);
+  assert.match(payload.htmlContent, /Red Fox/);
   assert.equal(result.sent, true);
   assert.equal(result.providerId, "email_123");
 });
@@ -70,6 +71,6 @@ test("rejected email contains the registration outcome", () => {
 test("terminal status email requires provider configuration", async () => {
   await assert.rejects(
     sendRegistrationStatusEmail(registration(), "approved", { env: {} }),
-    /RESEND_API_KEY and EMAIL_FROM/
+    /BREVO_API_KEY and EMAIL_FROM/
   );
 });
