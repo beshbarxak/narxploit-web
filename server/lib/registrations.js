@@ -188,6 +188,13 @@ function registrationValues(registration) {
   ];
 }
 
+function secureConnectionString(value) {
+  return String(value).replace(
+    /([?&])sslmode=(?:prefer|require|verify-ca)(?=&|$)/g,
+    "$1sslmode=verify-full",
+  );
+}
+
 async function insertRegistration(registration, { ignoreConflict = false } = {}) {
   const conflict = ignoreConflict ? "ON CONFLICT (id) DO NOTHING" : "";
   const result = await pool.query(`
@@ -216,7 +223,7 @@ async function initializeStorage(options = {}) {
   } else if (process.env.DATABASE_URL) {
     const { Pool } = require("pg");
     pool = new Pool({
-      connectionString: process.env.DATABASE_URL,
+      connectionString: secureConnectionString(process.env.DATABASE_URL),
       max: 5,
       connectionTimeoutMillis: 10000,
       idleTimeoutMillis: 30000,
@@ -319,5 +326,6 @@ module.exports = {
   submissionRetryAfter,
   recordSubmission,
   registrationFromRow,
+  secureConnectionString,
   resetStorageForTests,
 };

@@ -5,6 +5,14 @@ const assert = require("node:assert/strict");
 
 const registrations = require("../lib/registrations");
 
+test("database connection enforces full TLS certificate verification", () => {
+  const input = "postgresql://user:secret@example.neon.tech/neondb?sslmode=require&channel_binding=require";
+  assert.equal(
+    registrations.secureConnectionString(input),
+    "postgresql://user:secret@example.neon.tech/neondb?sslmode=verify-full&channel_binding=require",
+  );
+});
+
 function fakePostgres() {
   const rows = [];
   return {
