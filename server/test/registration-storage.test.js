@@ -15,11 +15,14 @@ test("database connection enforces full TLS certificate verification", () => {
 
 function fakePostgres() {
   const rows = [];
+  const queries = [];
   return {
     rows,
+    queries,
     async query(sql, params = []) {
       const normalized = String(sql).replace(/\s+/g, " ").trim();
-      if (normalized.startsWith("CREATE TABLE") || normalized.startsWith("CREATE INDEX")) {
+      queries.push(normalized);
+      if (normalized.startsWith("CREATE TABLE") || normalized.startsWith("CREATE INDEX") || normalized.startsWith("CREATE OR REPLACE VIEW")) {
         return { rows: [] };
       }
       if (normalized.startsWith("INSERT INTO registrations")) {
@@ -79,6 +82,7 @@ test("PostgreSQL storage keeps registrations and status changes", async (t) => {
   t.after(() => registrations.resetStorageForTests());
 
   assert.equal(await registrations.initializeStorage({ pool: database }), "postgresql");
+  assert.ok(database.queries.some((sql) => sql.startsWith("CREATE OR REPLACE VIEW registration_members")));
   const created = await registrations.createRegistration(validRegistration());
   assert.match(created.id, /^[a-f0-9]{24}$/);
 

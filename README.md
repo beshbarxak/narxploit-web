@@ -60,8 +60,9 @@ server validates everything, writes `data/content.json`, and regenerates `data/c
 public site updates immediately. A backup of the previous version is kept in `data/backups/`.
 
 Submitted CTF teams are stored in PostgreSQL and appear under **Registrations**. Each application includes 1–5 member profiles;
-you can move it through `new`, `reviewing`, `approved`, or `rejected` without exposing the private
-registration file publicly.
+you can search and filter applications, export one participant per CSV row, and move a team through
+`new`, `reviewing`, `approved`, or `rejected`. PostgreSQL also exposes the `registration_members`
+view for a flat, one-participant-per-row representation in database tools.
 
 Prefer editing by hand? You can still edit `data/content.json` directly and restart — the admin
 reads from it. (`data/content.js` is generated; don't edit it by hand.)

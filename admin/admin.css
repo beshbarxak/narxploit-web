@@ -92,6 +92,10 @@ input,textarea,select{font:inherit}
 .reg-summary>div{display:flex;align-items:baseline;gap:.45rem;padding:.8rem 1rem;border:1px solid var(--line);border-radius:10px;background:var(--panel)}
 .reg-summary b{font-family:var(--mono);font-size:1.25rem;color:var(--red-bright)}
 .reg-summary span{font-family:var(--mono);font-size:.7rem;color:var(--dim);text-transform:uppercase}
+.reg-tools{display:grid;grid-template-columns:minmax(220px,1fr) 160px auto auto;align-items:center;gap:.7rem;margin-bottom:1rem}
+.reg-tools input,.reg-tools select{width:100%;padding:.6rem .75rem;background:var(--panel);border:1px solid var(--line2);border-radius:9px;color:var(--text)}
+.reg-tools input:focus,.reg-tools select:focus{outline:none;border-color:var(--red-line)}
+.reg-tools__shown{color:var(--dim);font-family:var(--mono);font-size:.72rem;white-space:nowrap}
 .reg-list{display:grid;gap:1rem}
 .reg-card{overflow:hidden;border:1px solid var(--line);border-radius:12px;background:var(--panel)}
 .reg-card__head{display:flex;align-items:flex-start;justify-content:space-between;gap:1rem;padding:1.1rem;border-bottom:1px solid var(--line)}
@@ -136,6 +140,7 @@ input,textarea,select{font:inherit}
   .side__nav{flex-direction:row;flex-wrap:wrap}
   .main{padding:1.2rem}
   .reg-summary{grid-template-columns:repeat(2,1fr)}
+  .reg-tools{grid-template-columns:1fr 1fr}
   .reg-card__head{flex-direction:column}
   .reg-member__data{grid-template-columns:1fr}
 }

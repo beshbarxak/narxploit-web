@@ -239,6 +239,44 @@
     return card;
   }
 
+  function csvCell(value) {
+    let text = value == null ? "" : String(value);
+    if (/^[=+\-@]/.test(text.trimStart())) text = "'" + text;
+    return `"${text.replace(/"/g, '""')}"`;
+  }
+
+  function downloadRegistrationsCsv(registrations) {
+    const rows = [[
+      "Registration ID", "Submitted", "Status", "Team", "Team size", "Member number",
+      "Role", "Full name", "Email", "Phone", "Telegram", "Organization", "Country", "About",
+    ]];
+    registrations.forEach((registration) => {
+      (registration.members || []).forEach((member, index) => rows.push([
+        registration.id,
+        registration.createdAt,
+        registration.status,
+        registration.teamName,
+        registration.teamSize,
+        index + 1,
+        member.role || (index === 0 ? "Captain" : "Member"),
+        member.fullName,
+        member.email,
+        member.phone,
+        member.telegram,
+        member.organization,
+        member.country,
+        member.about,
+      ]));
+    });
+    const csv = "\uFEFF" + rows.map((row) => row.map(csvCell).join(",")).join("\r\n");
+    const url = URL.createObjectURL(new Blob([csv], { type: "text/csv;charset=utf-8" }));
+    const link = h("a", { href: url, download: `narxploit-registrations-${new Date().toISOString().slice(0, 10)}.csv` });
+    document.body.appendChild(link);
+    link.click();
+    link.remove();
+    setTimeout(() => URL.revokeObjectURL(url), 1000);
+  }
+
   async function renderRegistrations(host) {
     const loading = h("div", { class: "reg-empty", text: "Loading registrations…" });
     host.appendChild(loading);
@@ -265,7 +303,22 @@
       return;
     }
 
+    const search = h("input", { type: "search", placeholder: "Search team or participant…", "aria-label": "Search registrations" });
+    const statusFilter = h("select", { "aria-label": "Filter registrations by status" });
+    [
+      ["", "All statuses"],
+      ["new", "New"],
+      ["reviewing", "Reviewing"],
+      ["approved", "Approved"],
+      ["rejected", "Rejected"],
+    ].forEach(([value, text]) => statusFilter.appendChild(h("option", { value, text })));
+    const shown = h("span", { class: "reg-tools__shown" });
+    const exportButton = h("button", { class: "btn", type: "button", text: "Export CSV" });
+    host.appendChild(h("div", { class: "reg-tools" }, [search, statusFilter, shown, exportButton]));
+
     const list = h("div", { class: "reg-list" });
+    const entries = [];
+    let applyFilters = function () {};
     registrations.forEach((registration) => {
       const status = h("select", { class: `reg-status reg-status--${registration.status}`, "aria-label": `Status for ${registration.teamName}` });
       ["new", "reviewing", "approved", "rejected"].forEach((value) => {
@@ -281,6 +334,7 @@
         if (result.status === 200) {
           registration.status = nextStatus;
           status.className = `reg-status reg-status--${nextStatus}`;
+          applyFilters();
           const notification = result.data && result.data.notification;
           const message = notification && notification.sent
             ? `Registration marked ${nextStatus}. Email sent to ${notification.recipient}`
@@ -311,8 +365,34 @@
       (registration.members || []).forEach((member, index) => members.appendChild(renderRegistrationMember(member, index)));
       card.appendChild(members);
       list.appendChild(card);
+      entries.push({
+        card,
+        registration,
+        searchText: JSON.stringify(registration).toLowerCase(),
+      });
     });
     host.appendChild(list);
+
+    applyFilters = function () {
+      const query = search.value.trim().toLowerCase();
+      const requiredStatus = statusFilter.value;
+      let visible = 0;
+      entries.forEach((entry) => {
+        const match = (!query || entry.searchText.includes(query)) &&
+          (!requiredStatus || entry.registration.status === requiredStatus);
+        entry.card.hidden = !match;
+        if (match) visible += 1;
+      });
+      shown.textContent = `${visible} of ${entries.length} teams`;
+    };
+    search.addEventListener("input", applyFilters);
+    statusFilter.addEventListener("change", applyFilters);
+    exportButton.addEventListener("click", () => {
+      const visible = entries.filter((entry) => !entry.card.hidden).map((entry) => entry.registration);
+      downloadRegistrationsCsv(visible);
+      toast(`Exported ${visible.length} team${visible.length === 1 ? "" : "s"}`, "ok");
+    });
+    applyFilters();
   }
 
   function renderSection(key) {

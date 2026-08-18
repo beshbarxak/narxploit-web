@@ -38,6 +38,30 @@ const CREATE_INDEX_SQL = `
   ON registrations (created_at DESC)
 `;
 
+const CREATE_MEMBERS_VIEW_SQL = `
+  CREATE OR REPLACE VIEW registration_members AS
+  SELECT
+    r.id AS registration_id,
+    r.created_at,
+    r.updated_at,
+    r.status,
+    r.event,
+    r.team_name,
+    r.team_size,
+    member.member_number,
+    member.data ->> 'role' AS role,
+    member.data ->> 'fullName' AS full_name,
+    member.data ->> 'email' AS email,
+    member.data ->> 'phone' AS phone,
+    member.data ->> 'telegram' AS telegram,
+    member.data ->> 'organization' AS organization,
+    member.data ->> 'country' AS country,
+    member.data ->> 'about' AS about
+  FROM registrations AS r
+  CROSS JOIN LATERAL jsonb_array_elements(r.members)
+    WITH ORDINALITY AS member(data, member_number)
+`;
+
 const CTRL = new RegExp("[\\x00-\\x08\\x0B\\x0C\\x0E-\\x1F\\x7F]", "g");
 
 function clean(value, max) {
@@ -240,6 +264,7 @@ async function initializeStorage(options = {}) {
 
   await pool.query(CREATE_TABLE_SQL);
   await pool.query(CREATE_INDEX_SQL);
+  await pool.query(CREATE_MEMBERS_VIEW_SQL);
   await migrateLegacyFile();
   storageMode = "postgresql";
   return storageMode;
