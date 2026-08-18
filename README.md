@@ -6,7 +6,7 @@ team and grew into a home for red team, blue team, and NarXploit Academy.
 Two parts, cleanly separated:
 
 - **Public site** — plain HTML/CSS/JS with no build step.
-- **Registration + admin server** — a tiny **zero-dependency Node.js** server (`http`/`crypto`/`fs` only)
+- **Registration + admin server** — a small Node.js server with PostgreSQL registration storage
   that accepts Narxoz CTF team applications, shows them in the protected admin panel, and lets you
   edit site content.
 
@@ -21,7 +21,7 @@ website_narx/
 ├── data/
 │   ├── content.json          ← source of truth (edited by the admin panel)
 │   ├── content.js            ← GENERATED window.NARX the site loads (don't hand-edit)
-│   ├── registrations.json    ← PRIVATE team applications (generated, gitignored)
+│   ├── registrations.json    ← local-development fallback (PRIVATE, gitignored)
 │   └── backups/              ← timestamped backups written on every save
 ├── assets/                   ← css / js / fonts / images (self-hosted)
 ├── admin/                    ← the admin panel UI (index.html, admin.js, admin.css)
@@ -59,7 +59,7 @@ members, achievements, FAQ, etc. Add / remove / reorder list items, then **Save*
 server validates everything, writes `data/content.json`, and regenerates `data/content.js`, so the
 public site updates immediately. A backup of the previous version is kept in `data/backups/`.
 
-Submitted CTF teams appear under **Registrations**. Each application includes 1–5 member profiles;
+Submitted CTF teams are stored in PostgreSQL and appear under **Registrations**. Each application includes 1–5 member profiles;
 you can move it through `new`, `reviewing`, `approved`, or `rejected` without exposing the private
 registration file publicly.
 
@@ -72,8 +72,8 @@ swap the sample `stats` / `members` / `achievements` for real data.
 
 ## 🌍 Deploy
 
-- **Full site with working registration:** host the Node server on a service with a persistent disk.
-  A static host can display the pages but cannot accept or retain team applications.
+- **Full site with working registration:** host the Node server and set `DATABASE_URL` to a PostgreSQL
+  connection string. On Render this variable is required so the app cannot silently use ephemeral storage.
 - **Admin and registration server:** **only expose it over HTTPS.**
   See [SECURITY.md](SECURITY.md) for the required production settings (`SECURE_COOKIES=1`, `TRUST_PROXY=1`,
   reverse proxy). Never expose the admin over plain HTTP.

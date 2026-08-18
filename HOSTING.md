@@ -82,12 +82,13 @@ commit & push `data/` (Option A) or let your host redeploy. Done.
 ## Option C — Host the admin too (only if you need web-based editing)
 
 Only do this if multiple people must edit from a browser without cloning the repo. It needs a
-**Node host with a persistent disk** and **HTTPS**. Good fits: Render, Railway, Fly.io, or a small VPS.
+**Node host**, **PostgreSQL**, and **HTTPS**. Good fits: Render, Railway, Fly.io, or a small VPS.
 
 Requirements:
-1. **A persistent disk** mounted at the project dir — otherwise `admin-config.json` and every content
-   edit are wiped on redeploy (PaaS filesystems are ephemeral by default). The private
-   `data/registrations.json` file must live on this disk too.
+1. Set **`DATABASE_URL`** to a PostgreSQL connection string. Team registrations are stored there;
+   Render refuses to start without it rather than silently saving personal data to an ephemeral disk.
+   A persistent disk is still required if site content will be edited through the hosted admin panel,
+   because `data/content.json` and its backups remain file-based.
 2. **HTTPS** in front (the platform's built-in TLS, or a reverse proxy like Caddy/nginx).
 3. Start it with:
    ```bash
@@ -97,8 +98,8 @@ Requirements:
    - `SECURE_COOKIES=1` so the session cookie gets the `Secure` flag,
    - `TRUST_PROXY=1` so login rate-limiting sees real client IPs and HTTPS is detected.
    - `PORT` is read from the environment automatically (platforms set it).
-4. Run `node server/setup.js --force "a-strong-password"` **on the server** (over the disk), and keep
-   `admin-config.json` off git (it already is).
+4. Set `ADMIN_PASSWORD` as a host secret, or run `node server/setup.js --force "a-strong-password"`
+   on a server with a persistent disk. Keep `admin-config.json` off git (it already is).
 5. To email the team captain when a registration is approved or rejected, add `BREVO_API_KEY` and
    `EMAIL_FROM` (for example, `NarXploit <your-verified-address@gmail.com>`) to the service environment.
    The individual sender address must be verified in Brevo. A terminal status is not saved if delivery fails.

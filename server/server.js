@@ -1,6 +1,6 @@
 "use strict";
 /* =============================================================================
-   NarXploit admin server — zero external dependencies (Node http/crypto/fs).
+   NarXploit admin server — Node http server with PostgreSQL registration storage.
 
    Serves:
      - the public static site (allowlisted paths only)
@@ -234,7 +234,7 @@ async function handleApi(req, res, pathname) {
     const result = registrations.validateRegistration(body);
     if (!result.ok) return sendJson(res, 400, { error: "validation failed", details: result.errors });
     try {
-      const registration = registrations.createRegistration(result.value);
+      const registration = await registrations.createRegistration(result.value);
       return sendJson(res, 201, { ok: true, id: registration.id });
     } catch {
       return sendJson(res, 500, { error: "could not save registration" });
@@ -287,7 +287,7 @@ async function handleApi(req, res, pathname) {
   }
 
   if (pathname === "/api/registrations" && req.method === "GET") {
-    try { return sendJson(res, 200, { registrations: registrations.loadRegistrations() }); }
+    try { return sendJson(res, 200, { registrations: await registrations.loadRegistrations() }); }
     catch { return sendJson(res, 500, { error: "could not read registrations" }); }
   }
 
@@ -303,7 +303,7 @@ async function handleApi(req, res, pathname) {
       return sendJson(res, 400, { error: "invalid registration or status" });
     }
     let current;
-    try { current = registrations.findRegistration(id); }
+    try { current = await registrations.findRegistration(id); }
     catch { return sendJson(res, 500, { error: "could not read registration" }); }
     if (!current) return sendJson(res, 400, { error: "invalid registration or status" });
 
@@ -320,7 +320,7 @@ async function handleApi(req, res, pathname) {
     }
 
     let updated;
-    try { updated = registrations.updateStatus(id, nextStatus, notification); }
+    try { updated = await registrations.updateStatus(id, nextStatus, notification); }
     catch {
       return sendJson(res, 500, {
         error: notification.sent
@@ -387,6 +387,7 @@ server.headersTimeout = 10000;
 
 async function start() {
   await loadConfig();
+  const storage = await registrations.initializeStorage();
   server.listen(PORT, HOST, () => {
     const mode = config ? "configured" : "NOT configured (set ADMIN_PASSWORD or run: node server/setup.js)";
     const loopback = HOST === "127.0.0.1" || HOST === "::1" || HOST === "localhost";
@@ -397,7 +398,7 @@ async function start() {
         "     rate-limit keys on the socket IP. Front this with an HTTPS reverse proxy and set\n" +
         "     SECURE_COOKIES=1 (and TRUST_PROXY=1) before exposing it to a network.\n");
     }
-    console.log(`NarXploit server → http://${HOST}:${PORT}  | admin: http://${HOST}:${PORT}/admin  | ${mode}`);
+    console.log(`NarXploit server → http://${HOST}:${PORT}  | admin: http://${HOST}:${PORT}/admin  | ${mode}  | registrations: ${storage}`);
   });
 }
 

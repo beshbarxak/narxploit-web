@@ -2,8 +2,8 @@
 
 /* =============================================================================
    Private Narxoz CTF registration storage.
-   The file is never exposed by the static server and is gitignored because it
-   contains personal data. All public input is rebuilt from a strict allowlist.
+   Production uses PostgreSQL so registrations survive deploys and restarts.
+   Local development can fall back to a gitignored JSON file.
    ============================================================================= */
 
 const crypto = require("crypto");
@@ -16,6 +16,27 @@ const MAX_REGISTRATIONS = 5000;
 const MAX_SUBMISSIONS_PER_HOUR = 8;
 const ALLOWED_STATUSES = new Set(["new", "reviewing", "approved", "rejected"]);
 const attempts = new Map();
+let pool = null;
+let storageMode = "uninitialized";
+
+const CREATE_TABLE_SQL = `
+  CREATE TABLE IF NOT EXISTS registrations (
+    id varchar(24) PRIMARY KEY,
+    created_at timestamptz NOT NULL,
+    updated_at timestamptz NOT NULL,
+    status text NOT NULL CHECK (status IN ('new', 'reviewing', 'approved', 'rejected')),
+    event text NOT NULL,
+    team_name text NOT NULL,
+    team_size smallint NOT NULL CHECK (team_size BETWEEN 1 AND 5),
+    members jsonb NOT NULL,
+    last_notification jsonb
+  )
+`;
+
+const CREATE_INDEX_SQL = `
+  CREATE INDEX IF NOT EXISTS registrations_created_at_idx
+  ON registrations (created_at DESC)
+`;
 
 const CTRL = new RegExp("[\\x00-\\x08\\x0B\\x0C\\x0E-\\x1F\\x7F]", "g");
 
@@ -74,7 +95,7 @@ function validateRegistration(payload) {
   };
 }
 
-function loadRegistrations() {
+function loadFileRegistrations() {
   try {
     const data = JSON.parse(fs.readFileSync(FILE_PATH, "utf8"));
     return Array.isArray(data) ? data : [];
@@ -84,7 +105,7 @@ function loadRegistrations() {
   }
 }
 
-function atomicWrite(data) {
+function atomicFileWrite(data) {
   fs.mkdirSync(path.dirname(FILE_PATH), { recursive: true });
   const tmp = path.join(path.dirname(FILE_PATH), `.registrations.tmp-${process.pid}`);
   const fd = fs.openSync(tmp, "w", 0o600);
@@ -98,8 +119,8 @@ function atomicWrite(data) {
   try { fs.chmodSync(FILE_PATH, 0o600); } catch { /* best effort on non-POSIX hosts */ }
 }
 
-function createRegistration(value) {
-  const registrations = loadRegistrations();
+function createFileRegistration(value) {
+  const registrations = loadFileRegistrations();
   if (registrations.length >= MAX_REGISTRATIONS) throw new Error("registration storage is full");
   const now = new Date().toISOString();
   const registration = {
@@ -111,25 +132,163 @@ function createRegistration(value) {
     ...value,
   };
   registrations.unshift(registration);
-  atomicWrite(registrations);
+  atomicFileWrite(registrations);
   return registration;
 }
 
-function findRegistration(id) {
+function findFileRegistration(id) {
   if (!/^[a-f0-9]{24}$/.test(String(id))) return null;
-  return loadRegistrations().find((item) => item.id === id) || null;
+  return loadFileRegistrations().find((item) => item.id === id) || null;
 }
 
-function updateStatus(id, status, notification) {
+function updateFileStatus(id, status, notification) {
   if (!/^[a-f0-9]{24}$/.test(String(id)) || !ALLOWED_STATUSES.has(status)) return null;
-  const registrations = loadRegistrations();
+  const registrations = loadFileRegistrations();
   const registration = registrations.find((item) => item.id === id);
   if (!registration) return null;
   registration.status = status;
   registration.updatedAt = new Date().toISOString();
   if (notification && notification.sent) registration.lastNotification = notification;
-  atomicWrite(registrations);
+  atomicFileWrite(registrations);
   return registration;
+}
+
+function dateIso(value) {
+  const date = value instanceof Date ? value : new Date(value);
+  return date.toISOString();
+}
+
+function registrationFromRow(row) {
+  if (!row) return null;
+  const registration = {
+    id: row.id,
+    createdAt: dateIso(row.created_at),
+    updatedAt: dateIso(row.updated_at),
+    status: row.status,
+    event: row.event,
+    teamName: row.team_name,
+    teamSize: Number(row.team_size),
+    members: row.members,
+  };
+  if (row.last_notification) registration.lastNotification = row.last_notification;
+  return registration;
+}
+
+function registrationValues(registration) {
+  return [
+    registration.id,
+    registration.createdAt,
+    registration.updatedAt,
+    registration.status,
+    registration.event,
+    registration.teamName,
+    registration.teamSize,
+    JSON.stringify(registration.members),
+    registration.lastNotification ? JSON.stringify(registration.lastNotification) : null,
+  ];
+}
+
+async function insertRegistration(registration, { ignoreConflict = false } = {}) {
+  const conflict = ignoreConflict ? "ON CONFLICT (id) DO NOTHING" : "";
+  const result = await pool.query(`
+    INSERT INTO registrations
+      (id, created_at, updated_at, status, event, team_name, team_size, members, last_notification)
+    SELECT $1, $2, $3, $4, $5, $6, $7, $8::jsonb, $9::jsonb
+    WHERE (SELECT count(*) FROM registrations) < $10
+    ${conflict}
+    RETURNING *
+  `, [...registrationValues(registration), MAX_REGISTRATIONS]);
+  return result.rows[0] ? registrationFromRow(result.rows[0]) : null;
+}
+
+async function migrateLegacyFile() {
+  const legacy = loadFileRegistrations();
+  for (const registration of legacy) {
+    if (!registration || !/^[a-f0-9]{24}$/.test(String(registration.id))) continue;
+    await insertRegistration(registration, { ignoreConflict: true });
+  }
+}
+
+async function initializeStorage(options = {}) {
+  if (storageMode !== "uninitialized") return storageMode;
+  if (options.pool) {
+    pool = options.pool;
+  } else if (process.env.DATABASE_URL) {
+    const { Pool } = require("pg");
+    pool = new Pool({
+      connectionString: process.env.DATABASE_URL,
+      max: 5,
+      connectionTimeoutMillis: 10000,
+      idleTimeoutMillis: 30000,
+    });
+  }
+
+  if (!pool) {
+    if (process.env.RENDER === "true") {
+      throw new Error("DATABASE_URL is required on Render; refusing ephemeral registration storage");
+    }
+    storageMode = "local-json";
+    return storageMode;
+  }
+
+  await pool.query(CREATE_TABLE_SQL);
+  await pool.query(CREATE_INDEX_SQL);
+  await migrateLegacyFile();
+  storageMode = "postgresql";
+  return storageMode;
+}
+
+async function loadRegistrations() {
+  if (storageMode === "uninitialized") await initializeStorage();
+  if (!pool) return loadFileRegistrations();
+  const result = await pool.query("SELECT * FROM registrations ORDER BY created_at DESC");
+  return result.rows.map(registrationFromRow);
+}
+
+async function createRegistration(value) {
+  if (storageMode === "uninitialized") await initializeStorage();
+  if (!pool) return createFileRegistration(value);
+  const now = new Date().toISOString();
+  const registration = {
+    id: crypto.randomBytes(12).toString("hex"),
+    createdAt: now,
+    updatedAt: now,
+    status: "new",
+    event: "Narxoz CTF 2026",
+    ...value,
+  };
+  const inserted = await insertRegistration(registration);
+  if (!inserted) throw new Error("registration storage is full");
+  return inserted;
+}
+
+async function findRegistration(id) {
+  if (!/^[a-f0-9]{24}$/.test(String(id))) return null;
+  if (storageMode === "uninitialized") await initializeStorage();
+  if (!pool) return findFileRegistration(id);
+  const result = await pool.query("SELECT * FROM registrations WHERE id = $1", [id]);
+  return registrationFromRow(result.rows[0]);
+}
+
+async function updateStatus(id, status, notification) {
+  if (!/^[a-f0-9]{24}$/.test(String(id)) || !ALLOWED_STATUSES.has(status)) return null;
+  if (storageMode === "uninitialized") await initializeStorage();
+  if (!pool) return updateFileStatus(id, status, notification);
+  const lastNotification = notification && notification.sent ? JSON.stringify(notification) : null;
+  const result = await pool.query(`
+    UPDATE registrations
+    SET status = $2,
+        updated_at = now(),
+        last_notification = COALESCE($3::jsonb, last_notification)
+    WHERE id = $1
+    RETURNING *
+  `, [id, status, lastNotification]);
+  return registrationFromRow(result.rows[0]);
+}
+
+function resetStorageForTests() {
+  pool = null;
+  storageMode = "uninitialized";
 }
 
 function submissionRetryAfter(ip) {
@@ -151,6 +310,7 @@ function recordSubmission(ip) {
 module.exports = {
   FILE_PATH,
   ALLOWED_STATUSES,
+  initializeStorage,
   validateRegistration,
   loadRegistrations,
   createRegistration,
@@ -158,4 +318,6 @@ module.exports = {
   updateStatus,
   submissionRetryAfter,
   recordSubmission,
+  registrationFromRow,
+  resetStorageForTests,
 };
