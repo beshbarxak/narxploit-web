@@ -220,12 +220,11 @@
     card.appendChild(h("div", { class: "reg-member__head" }, [
       h("span", { class: "reg-member__number", text: String(index + 1).padStart(2, "0") }),
       h("div", {}, [
-        h("h4", { text: member.fullName || member.handle || `Member ${index + 1}` }),
+        h("h4", { text: member.fullName || `Member ${index + 1}` }),
         h("div", { class: "reg-member__role", text: member.role || (index === 0 ? "Captain" : "Member") }),
       ]),
     ]));
     const data = h("div", { class: "reg-member__data" }, [
-      registrationDatum("Handle", member.handle),
       registrationDatum("Email", member.email, member.email ? `mailto:${member.email}` : ""),
       registrationDatum("Phone", member.phone, member.phone ? `tel:${member.phone}` : ""),
       registrationDatum("Telegram", member.telegram),
@@ -275,16 +274,25 @@
         status.appendChild(option);
       });
       status.addEventListener("change", async () => {
+        const nextStatus = status.value;
         status.disabled = true;
-        const result = await api("PUT", `/api/registrations/${registration.id}`, { status: status.value });
+        const result = await api("PUT", `/api/registrations/${registration.id}`, { status: nextStatus });
         status.disabled = false;
         if (result.status === 200) {
-          registration.status = status.value;
-          status.className = `reg-status reg-status--${status.value}`;
-          toast(`Registration marked ${status.value}`, "ok");
+          registration.status = nextStatus;
+          status.className = `reg-status reg-status--${nextStatus}`;
+          const notification = result.data && result.data.notification;
+          const message = notification && notification.sent
+            ? `Registration marked ${nextStatus}. Email sent to ${notification.recipient}`
+            : `Registration marked ${nextStatus}`;
+          toast(message, "ok");
         } else {
           status.value = registration.status;
-          toast((result.data && result.data.error) || "Could not update status", "err");
+          toast(
+            (result.data && result.data.error) || "Could not update status",
+            "err",
+            result.data && result.data.detail
+          );
         }
       });
 

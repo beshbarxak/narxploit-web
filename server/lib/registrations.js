@@ -58,7 +58,6 @@ function validateRegistration(payload) {
     return {
       role: index === 0 ? "Captain" : "Member",
       fullName: required(source.fullName, 100, `${prefix}.fullName`, errors),
-      handle: required(source.handle, 60, `${prefix}.handle`, errors),
       email,
       phone: required(source.phone, 40, `${prefix}.phone`, errors),
       telegram: required(source.telegram, 60, `${prefix}.telegram`, errors),
@@ -116,13 +115,19 @@ function createRegistration(value) {
   return registration;
 }
 
-function updateStatus(id, status) {
+function findRegistration(id) {
+  if (!/^[a-f0-9]{24}$/.test(String(id))) return null;
+  return loadRegistrations().find((item) => item.id === id) || null;
+}
+
+function updateStatus(id, status, notification) {
   if (!/^[a-f0-9]{24}$/.test(String(id)) || !ALLOWED_STATUSES.has(status)) return null;
   const registrations = loadRegistrations();
   const registration = registrations.find((item) => item.id === id);
   if (!registration) return null;
   registration.status = status;
   registration.updatedAt = new Date().toISOString();
+  if (notification && notification.sent) registration.lastNotification = notification;
   atomicWrite(registrations);
   return registration;
 }
@@ -149,6 +154,7 @@ module.exports = {
   validateRegistration,
   loadRegistrations,
   createRegistration,
+  findRegistration,
   updateStatus,
   submissionRetryAfter,
   recordSubmission,

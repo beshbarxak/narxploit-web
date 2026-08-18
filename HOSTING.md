@@ -99,6 +99,9 @@ Requirements:
    - `PORT` is read from the environment automatically (platforms set it).
 4. Run `node server/setup.js --force "a-strong-password"` **on the server** (over the disk), and keep
    `admin-config.json` off git (it already is).
+5. To email the team captain when a registration is approved or rejected, add `RESEND_API_KEY` and
+   `EMAIL_FROM` (for example, `NarXploit <ctf@updates.example.com>`) to the service environment. The
+   sender domain must be verified in Resend. A terminal status is not saved if delivery fails.
 
 ⚠ **Never expose the admin over plain HTTP.** See [SECURITY.md](SECURITY.md) for the full rationale.
 For a student club, Option A/B + local admin is almost always the better choice.

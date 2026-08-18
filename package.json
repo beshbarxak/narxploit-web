@@ -4,7 +4,8 @@
   "private": true,
   "description": "NarXploit community website, registration API, and admin panel",
   "scripts": {
-    "start": "node server/server.js"
+    "start": "node server/server.js",
+    "test": "node --test server/test/*.test.js"
   },
   "engines": {
     "node": ">=20 <25"

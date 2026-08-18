@@ -104,8 +104,7 @@
     rowA.appendChild(makeField(index, "phone", "Phone number", "tel", { max: 40, autocomplete: "tel" }));
     panel.appendChild(rowA);
 
-    var rowB = element("div", "registration-form__row registration-form__row--3");
-    rowB.appendChild(makeField(index, "handle", "Handle", "text", { max: 60, autocomplete: "nickname" }));
+    var rowB = element("div", "registration-form__row");
     rowB.appendChild(makeField(index, "telegram", "Telegram", "text", { max: 60, placeholder: "@username" }));
     rowB.appendChild(makeField(index, "organization", "University / organization", "text", { max: 120, autocomplete: "organization" }));
     panel.appendChild(rowB);
@@ -174,7 +173,6 @@
     for (var index = 0; index < count; index += 1) {
       payload.members.push({
         fullName: memberValue(index, "fullName"),
-        handle: memberValue(index, "handle"),
         email: memberValue(index, "email"),
         phone: memberValue(index, "phone"),
         telegram: memberValue(index, "telegram"),
