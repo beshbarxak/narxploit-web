@@ -1,0 +1,37 @@
+[Unit]
+Description=NarXploit web application
+After=network-online.target postgresql.service
+Wants=network-online.target
+Requires=postgresql.service
+
+[Service]
+Type=simple
+User=narxploit
+Group=narxploit
+WorkingDirectory=/srv/narxploit/app
+Environment=NODE_ENV=production
+EnvironmentFile=/etc/narxploit/narxploit.env
+ExecStart=/usr/local/bin/node server/server.js
+Restart=on-failure
+RestartSec=5
+TimeoutStopSec=20
+UMask=0077
+
+NoNewPrivileges=true
+PrivateTmp=true
+ProtectSystem=strict
+ProtectHome=true
+ProtectKernelTunables=true
+ProtectKernelModules=true
+ProtectKernelLogs=true
+ProtectControlGroups=true
+ProtectClock=true
+RestrictSUIDSGID=true
+RestrictRealtime=true
+LockPersonality=true
+SystemCallArchitectures=native
+RestrictAddressFamilies=AF_UNIX AF_INET AF_INET6
+ReadWritePaths=/srv/narxploit/app/data
+
+[Install]
+WantedBy=multi-user.target
