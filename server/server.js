@@ -20,6 +20,7 @@
 
 const http = require("http");
 const fs = require("fs");
+const net = require("net");
 const path = require("path");
 
 const auth = require("./lib/auth");
@@ -49,8 +50,8 @@ let config = null;
 async function loadConfig() {
   const envPassword = process.env.ADMIN_PASSWORD;
   if (envPassword != null) {
-    if (envPassword.length < 12) {
-      throw new Error("ADMIN_PASSWORD must contain at least 12 characters");
+    if (envPassword.length < 16) {
+      throw new Error("ADMIN_PASSWORD must contain at least 16 characters");
     }
     config = { passwordHash: await auth.hashPassword(envPassword) };
     delete process.env.ADMIN_PASSWORD;
@@ -101,7 +102,7 @@ function securityHeaders(res, { admin = false } = {}) {
     // The single inline bootstrap script is allowlisted by hash. Inline style attributes remain.
     res.setHeader("Content-Security-Policy",
       "default-src 'self'; base-uri 'none'; frame-ancestors 'none'; object-src 'none'; " +
-      `img-src 'self' data:; style-src 'self' 'unsafe-inline'; script-src 'self' '${INLINE_BOOT_HASH}'; connect-src 'self'`);
+      `img-src 'self' data:; style-src 'self' 'unsafe-inline'; script-src 'self' '${INLINE_BOOT_HASH}'; connect-src 'self'; form-action 'self'`);
   }
 }
 
@@ -137,12 +138,26 @@ function sendJson(res, status, obj) {
 }
 
 function clientIp(req) {
-  // socket address is authoritative unless a trusted proxy is explicitly configured
+  const validIp = (value) => {
+    const candidate = String(value || "").trim();
+    return net.isIP(candidate) ? candidate : null;
+  };
+
+  // Only deployment-controlled proxy headers are trusted. nginx overwrites
+  // X-Real-IP and X-Forwarded-For instead of preserving client-supplied values.
   if (TRUST_PROXY) {
+    const realIp = validIp(req.headers["x-real-ip"]);
+    if (realIp) return realIp;
     const xff = req.headers["x-forwarded-for"];
-    if (xff) return String(xff).split(",")[0].trim();
+    if (xff) {
+      const chain = String(xff).split(",");
+      for (let index = chain.length - 1; index >= 0; index -= 1) {
+        const ip = validIp(chain[index]);
+        if (ip) return ip;
+      }
+    }
   }
-  return req.socket.remoteAddress || "unknown";
+  return validIp(req.socket.remoteAddress) || "unknown";
 }
 
 function readJsonBody(req) {

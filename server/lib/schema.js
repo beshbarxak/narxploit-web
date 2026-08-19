@@ -63,7 +63,7 @@ const SCHEMA = {
       tag:   { type: "text", label: "Tag", max: 40 },
       title: { type: "text", label: "Title", max: 60, required: true },
       text:  { type: "textarea", label: "Text", max: 400 },
-      link:  { type: "text", label: "Anchor link", max: 80 },
+      link:  { type: "url", label: "Anchor link", max: 80 },
     },
   },
 

@@ -39,7 +39,7 @@
     $$("[data-meetchip]").forEach(function (s) { s.innerHTML = meetText(); });
     $$("[data-status]").forEach(function (s) { s.textContent = "student cybersecurity community @ " + D.site.university; });
     $$("[data-tagline]").forEach(function (s) {
-      s.innerHTML = "<b>" + esc(D.site.tagline) + "</b> " + D.site.name +
+      s.innerHTML = "<b>" + esc(D.site.tagline) + "</b> " + esc(D.site.name) +
         " is " + esc(D.site.university) + "'s student cybersecurity community — CTF, red team, blue team, and NarXploit Academy. Learn to hack, ethically and from scratch. No experience required.";
     });
     $$("[data-ethics]").forEach(function (s) { s.textContent = D.ethics; });

@@ -33,11 +33,11 @@ function genPassword() {
   return out.slice(0, 5) + "-" + out.slice(5, 10) + "-" + out.slice(10, 15) + "-" + out.slice(15, 20);
 }
 
-if (provided && provided.length < 8) {
-  console.error("Provided password too short (min 8 chars). Aborting.");
+if (provided && provided.length < 16) {
+  console.error("Provided password too short (min 16 chars). Aborting.");
   process.exit(1);
 }
-const password = provided && provided.length >= 8 ? provided : genPassword();
+const password = provided && provided.length >= 16 ? provided : genPassword();
 
 (async () => {
 const config = {

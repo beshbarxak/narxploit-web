@@ -14,7 +14,7 @@ const scrypt = promisify(crypto.scrypt);
 /* ----------------------------- password hashing ------------------------------
    Async scrypt (runs on the libuv threadpool) so a login never blocks the
    single-threaded event loop for the whole KDF. */
-const SCRYPT = { N: 16384, r: 8, p: 1, keylen: 64 };
+const SCRYPT = { N: 131072, r: 8, p: 1, keylen: 64 };
 
 async function hashPassword(password) {
   const salt = crypto.randomBytes(16);
