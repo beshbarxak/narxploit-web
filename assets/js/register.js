@@ -199,7 +199,8 @@
       }
 
       status.className = "registration-status is-ok";
-      status.textContent = "Registration received. Application ID: " + result.id;
+      status.textContent = "Registration received. Application ID: " + result.id +
+        (result.emailQueued ? " A confirmation email has been sent to the team captain." : "");
       form.reset();
       teamSize.value = "1";
       activeMember = 0;

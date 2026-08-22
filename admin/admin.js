@@ -335,7 +335,18 @@
           registration.status = nextStatus;
           status.className = `reg-status reg-status--${nextStatus}`;
           applyFilters();
-          toast(`Registration marked ${nextStatus}`, "ok");
+          const notification = result.data && result.data.notification;
+          if (notification && notification.queued) {
+            toast(`Registration marked ${nextStatus}. Email queued for the captain`, "ok");
+          } else if (notification && !notification.skipped) {
+            toast(
+              `Registration marked ${nextStatus}, but the captain email failed`,
+              "err",
+              notification.error
+            );
+          } else {
+            toast(`Registration marked ${nextStatus}`, "ok");
+          }
         } else {
           status.value = registration.status;
           toast(

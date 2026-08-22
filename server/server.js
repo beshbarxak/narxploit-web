@@ -28,6 +28,7 @@ const { loadContent, saveContent } = require("./lib/content");
 const { SCHEMA, ADMIN_SECTIONS, ORDER } = require("./lib/schema");
 const { validateContent } = require("./lib/validate");
 const registrations = require("./lib/registrations");
+const email = require("./lib/email");
 
 const ROOT = path.resolve(__dirname, "..");
 const ADMIN_DIR = path.join(__dirname, "..", "admin");
@@ -135,6 +136,27 @@ function sendJson(res, status, obj) {
   const body = JSON.stringify(obj);
   res.writeHead(status, { "Content-Type": "application/json; charset=utf-8" });
   res.end(body);
+}
+
+async function notifyCaptain(registration, type) {
+  try {
+    const notification = await email.sendRegistrationEmail(registration, type);
+    if (notification.queued) {
+      try { await registrations.recordNotification(registration.id, notification); }
+      catch (error) {
+        console.error(`[mail:${type}] queued but could not save delivery metadata for ${registration.id}:`, error.message);
+      }
+    }
+    return notification;
+  } catch (error) {
+    console.error(`[mail:${type}] could not queue notification for ${registration.id}:`, error.message);
+    return {
+      queued: false,
+      skipped: false,
+      type,
+      error: "The captain email could not be queued. Check the server mail log.",
+    };
+  }
 }
 
 function clientIp(req) {
@@ -247,12 +269,14 @@ async function handleApi(req, res, pathname) {
     catch (e) { return sendJson(res, e.status || 400, { error: e.msg || "bad request" }); }
     const result = registrations.validateRegistration(body);
     if (!result.ok) return sendJson(res, 400, { error: "validation failed", details: result.errors });
+    let registration;
     try {
-      const registration = await registrations.createRegistration(result.value);
-      return sendJson(res, 201, { ok: true, id: registration.id });
+      registration = await registrations.createRegistration(result.value);
     } catch {
       return sendJson(res, 500, { error: "could not save registration" });
     }
+    const notification = await notifyCaptain(registration, "received");
+    return sendJson(res, 201, { ok: true, id: registration.id, emailQueued: notification.queued });
   }
 
   // ---- login (rate-limited, no session required) ----
@@ -316,13 +340,22 @@ async function handleApi(req, res, pathname) {
     if (!registrations.ALLOWED_STATUSES.has(nextStatus)) {
       return sendJson(res, 400, { error: "invalid registration or status" });
     }
+    let current;
+    try { current = await registrations.findRegistration(id); }
+    catch { return sendJson(res, 500, { error: "could not read registration" }); }
+    if (!current) return sendJson(res, 400, { error: "invalid registration or status" });
+
     let updated;
     try { updated = await registrations.updateStatus(id, nextStatus); }
     catch {
       return sendJson(res, 500, { error: "Could not update registration status." });
     }
     if (!updated) return sendJson(res, 400, { error: "invalid registration or status" });
-    return sendJson(res, 200, { ok: true, registration: updated });
+    let notification = { queued: false, skipped: true, type: nextStatus };
+    if (current.status !== nextStatus && email.DELIVERY_TYPES.has(nextStatus)) {
+      notification = await notifyCaptain(updated, nextStatus);
+    }
+    return sendJson(res, 200, { ok: true, registration: updated, notification });
   }
 
   if (pathname === "/api/content" && req.method === "PUT") {

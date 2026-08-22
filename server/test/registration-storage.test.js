@@ -22,7 +22,7 @@ function fakePostgres() {
     async query(sql, params = []) {
       const normalized = String(sql).replace(/\s+/g, " ").trim();
       queries.push(normalized);
-      if (normalized.startsWith("CREATE TABLE") || normalized.startsWith("CREATE INDEX") || normalized.startsWith("CREATE OR REPLACE VIEW")) {
+      if (normalized.startsWith("CREATE TABLE") || normalized.startsWith("ALTER TABLE") || normalized.startsWith("CREATE INDEX") || normalized.startsWith("CREATE OR REPLACE VIEW")) {
         return { rows: [] };
       }
       if (normalized.startsWith("INSERT INTO registrations")) {
@@ -35,6 +35,7 @@ function fakePostgres() {
           team_name: params[5],
           team_size: params[6],
           members: JSON.parse(params[7]),
+          last_notification: params[8] ? JSON.parse(params[8]) : null,
         };
         rows.unshift(row);
         return { rows: [row] };
@@ -48,8 +49,11 @@ function fakePostgres() {
       if (normalized.startsWith("UPDATE registrations")) {
         const row = rows.find((item) => item.id === params[0]);
         if (!row) return { rows: [] };
-        row.status = params[1];
-        row.updated_at = new Date();
+        if (normalized.includes("last_notification")) row.last_notification = JSON.parse(params[1]);
+        else {
+          row.status = params[1];
+          row.updated_at = new Date();
+        }
         return { rows: [row] };
       }
       throw new Error(`Unexpected SQL in test: ${normalized}`);
@@ -89,6 +93,13 @@ test("PostgreSQL storage keeps registrations and status changes", async (t) => {
 
   const updated = await registrations.updateStatus(created.id, "reviewing");
   assert.equal(updated.status, "reviewing");
+
+  const notified = await registrations.recordNotification(created.id, {
+    queued: true,
+    type: "received",
+    recipient: "captain@example.com",
+  });
+  assert.equal(notified.lastNotification.type, "received");
 });
 
 test("Render refuses to start without persistent registration storage", async (t) => {

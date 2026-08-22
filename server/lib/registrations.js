@@ -28,8 +28,14 @@ const CREATE_TABLE_SQL = `
     event text NOT NULL,
     team_name text NOT NULL,
     team_size smallint NOT NULL CHECK (team_size BETWEEN 1 AND 5),
-    members jsonb NOT NULL
+    members jsonb NOT NULL,
+    last_notification jsonb
   )
+`;
+
+const ADD_NOTIFICATION_COLUMN_SQL = `
+  ALTER TABLE registrations
+  ADD COLUMN IF NOT EXISTS last_notification jsonb
 `;
 
 const CREATE_INDEX_SQL = `
@@ -175,6 +181,16 @@ function updateFileStatus(id, status) {
   return registration;
 }
 
+function recordFileNotification(id, notification) {
+  if (!/^[a-f0-9]{24}$/.test(String(id)) || !notification || typeof notification !== "object") return null;
+  const registrations = loadFileRegistrations();
+  const registration = registrations.find((item) => item.id === id);
+  if (!registration) return null;
+  registration.lastNotification = notification;
+  atomicFileWrite(registrations);
+  return registration;
+}
+
 function dateIso(value) {
   const date = value instanceof Date ? value : new Date(value);
   return date.toISOString();
@@ -192,6 +208,7 @@ function registrationFromRow(row) {
     teamSize: Number(row.team_size),
     members: row.members,
   };
+  if (row.last_notification) registration.lastNotification = row.last_notification;
   return registration;
 }
 
@@ -205,6 +222,7 @@ function registrationValues(registration) {
     registration.teamName,
     registration.teamSize,
     JSON.stringify(registration.members),
+    registration.lastNotification ? JSON.stringify(registration.lastNotification) : null,
   ];
 }
 
@@ -219,9 +237,9 @@ async function insertRegistration(registration, { ignoreConflict = false } = {})
   const conflict = ignoreConflict ? "ON CONFLICT (id) DO NOTHING" : "";
   const result = await pool.query(`
     INSERT INTO registrations
-      (id, created_at, updated_at, status, event, team_name, team_size, members)
-    SELECT $1, $2, $3, $4, $5, $6, $7, $8::jsonb
-    WHERE (SELECT count(*) FROM registrations) < $9
+      (id, created_at, updated_at, status, event, team_name, team_size, members, last_notification)
+    SELECT $1, $2, $3, $4, $5, $6, $7, $8::jsonb, $9::jsonb
+    WHERE (SELECT count(*) FROM registrations) < $10
     ${conflict}
     RETURNING *
   `, [...registrationValues(registration), MAX_REGISTRATIONS]);
@@ -259,6 +277,7 @@ async function initializeStorage(options = {}) {
   }
 
   await pool.query(CREATE_TABLE_SQL);
+  await pool.query(ADD_NOTIFICATION_COLUMN_SQL);
   await pool.query(CREATE_INDEX_SQL);
   await pool.query(CREATE_MEMBERS_VIEW_SQL);
   await migrateLegacyFile();
@@ -312,6 +331,19 @@ async function updateStatus(id, status) {
   return registrationFromRow(result.rows[0]);
 }
 
+async function recordNotification(id, notification) {
+  if (!/^[a-f0-9]{24}$/.test(String(id)) || !notification || typeof notification !== "object") return null;
+  if (storageMode === "uninitialized") await initializeStorage();
+  if (!pool) return recordFileNotification(id, notification);
+  const result = await pool.query(`
+    UPDATE registrations
+    SET last_notification = $2::jsonb
+    WHERE id = $1
+    RETURNING *
+  `, [id, JSON.stringify(notification)]);
+  return registrationFromRow(result.rows[0]);
+}
+
 function resetStorageForTests() {
   pool = null;
   storageMode = "uninitialized";
@@ -342,6 +374,7 @@ module.exports = {
   createRegistration,
   findRegistration,
   updateStatus,
+  recordNotification,
   submissionRetryAfter,
   recordSubmission,
   registrationFromRow,
