@@ -19,3 +19,11 @@ PS Cloud must configure reverse DNS (PTR) separately:
 Do not change the existing MX records for `narxoz.kz`; university mail remains
 hosted by Google. This VPS listens for SMTP on loopback only and sends mail but
 does not host user inboxes.
+
+The VPS must send mail over IPv4 because reverse DNS is configured for
+`77.240.38.213`, not for its IPv6 address:
+
+```text
+postconf -e "inet_protocols = ipv4"
+systemctl restart postfix
+```
