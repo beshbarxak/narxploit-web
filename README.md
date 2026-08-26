@@ -73,8 +73,11 @@ swap the sample `stats` / `members` / `achievements` for real data.
 
 ## 🌍 Deploy
 
-- **Full site with working registration:** host the Node server and set `DATABASE_URL` to a PostgreSQL
-  connection string. On Render this variable is required so the app cannot silently use ephemeral storage.
+- **Current production:** Ubuntu VPS behind nginx at `https://narxploit.narxoz.kz`, with Node.js,
+  local PostgreSQL, HTTPS, daily backups, and a send-only Postfix/OpenDKIM mail service. Deployment
+  files live in `deploy/`.
+- **Full site with working registration:** host the Node server and set `DATABASE_URL` to a persistent
+  PostgreSQL connection string. Never store registrations on an ephemeral filesystem.
 - **Admin and registration server:** **only expose it over HTTPS.**
   See [SECURITY.md](SECURITY.md) for the required production settings (`SECURE_COOKIES=1`, `TRUST_PROXY=1`,
   reverse proxy). Never expose the admin over plain HTTP.

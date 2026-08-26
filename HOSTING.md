@@ -1,5 +1,9 @@
 # Hosting NarXploit
 
+> **Current production:** the complete site runs on an Ubuntu VPS at
+> `https://narxploit.narxoz.kz`. nginx terminates HTTPS, Node.js serves the application,
+> PostgreSQL stores registrations, and Postfix/OpenDKIM sends captain notifications.
+
 The project has two parts, and they host differently:
 
 - **Public site** — pure static files. Free, trivial, no server. **Host this.**
@@ -82,13 +86,13 @@ commit & push `data/` (Option A) or let your host redeploy. Done.
 ## Option C — Host the admin too (only if you need web-based editing)
 
 Only do this if multiple people must edit from a browser without cloning the repo. It needs a
-**Node host**, **PostgreSQL**, and **HTTPS**. Good fits: Render, Railway, Fly.io, or a small VPS.
+**Node host**, **PostgreSQL**, and **HTTPS**. The production deployment uses an Ubuntu VPS.
 
 Requirements:
 1. Set **`DATABASE_URL`** to a PostgreSQL connection string. Team registrations are stored there;
-   Render refuses to start without it rather than silently saving personal data to an ephemeral disk.
-   A persistent disk is still required if site content will be edited through the hosted admin panel,
-   because `data/content.json` and its backups remain file-based.
+   do not use ephemeral storage for participant data. A persistent disk is also required if site
+   content will be edited through the hosted admin panel, because `data/content.json` and its
+   backups remain file-based.
 2. **HTTPS** in front (the platform's built-in TLS, or a reverse proxy like Caddy/nginx).
 3. Start it with:
    ```bash
