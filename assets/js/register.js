@@ -17,24 +17,13 @@
   var date = one("[data-registration-date]");
   var blurb = one("[data-registration-blurb]");
   var format = one("[data-registration-format]");
-  var route = one("[data-registration-route]");
   var deadline = one("[data-registration-deadline]");
   if (name) name.textContent = D.flagship.name;
   if (date) date.textContent = D.flagship.when;
   if (blurb) blurb.textContent = D.flagship.blurb;
   if (format) format.textContent = D.flagship.format;
-  if (route) route.textContent = D.flagship.route;
   if (deadline) deadline.textContent = D.flagship.registrationDeadline;
   document.title = D.flagship.name + " · Registration";
-
-  var routeFlow = one("[data-registration-route-flow]");
-  if (routeFlow && D.flagship.route) {
-    routeFlow.replaceChildren();
-    String(D.flagship.route).split(/\s*→\s*/).forEach(function (stage, index) {
-      if (index) routeFlow.appendChild(element("i", "", "→"));
-      routeFlow.appendChild(element("span", "", stage));
-    });
-  }
 
   var prizes = one("[data-registration-prizes]");
   if (prizes) {

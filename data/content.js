@@ -163,10 +163,9 @@ window.NARX = {
   ],
   "flagship": {
     "name": "Narxoz CTF",
-    "blurb": "An international, scenario-based cyber range CTF hosted by NarXploit and Narxoz University. Teams progress through an isolated enterprise environment, establishing access in the DMZ, pivoting into Active Directory, and advancing to the SCADA/OT segment. Each stage contains objectives and flags within the authorized competition infrastructure.",
+    "blurb": "An international, scenario-based cyber range CTF hosted by NarXploit and Narxoz University. Teams work through an isolated competition environment, completing connected technical objectives and submitting flags within the authorized infrastructure.",
     "when": "10 October 2026",
     "format": "Scenario-based Cyber Range CTF",
-    "route": "DMZ → Active Directory → SCADA/OT",
     "registrationDeadline": "30 September 2026 · 23:59 (UTC+5)",
     "registrationClosesAt": "2026-10-01T00:00:00+05:00",
     "cta": "Register now",
@@ -200,7 +199,7 @@ window.NARX = {
       "m": "Oct",
       "year": 2026,
       "title": "Narxoz CTF — International CTF",
-      "desc": "Scenario-based cyber range: DMZ → Active Directory → SCADA/OT. Registration closes 30 September 2026 at 23:59 (UTC+5). Prize fund: 1st — ₸1,000,000; 2nd — ₸500,000; 3rd — ₸200,000.",
+      "desc": "International scenario-based cyber range CTF. Registration closes 30 September 2026 at 23:59 (UTC+5). Prize fund: 1st — ₸1,000,000; 2nd — ₸500,000; 3rd — ₸200,000.",
       "type": "CTF",
       "upcoming": true
     }

@@ -150,7 +150,6 @@
       "<span class='pill pill--tryout'>" + esc(f.format || "international CTF") + "</span><span style='font-family:var(--f-mono); font-size:0.8rem; color:var(--dim)'>" + esc(f.when) + "</span></div>" +
       "<h3 style='font-size:1.5rem'>" + esc(f.name) + "</h3>" +
       "<p style='max-width:60ch'>" + esc(f.blurb) + "</p>" +
-      (f.route ? "<div class='flagship__route'>" + esc(f.route) + "</div>" : "") +
       (f.registrationDeadline ? "<div class='flagship__deadline'>Registration closes: " + esc(f.registrationDeadline) + "</div>" : "") +
       (prizes ? "<div class='flagship__prizes'>" + prizes + "</div>" : "") +
       "<a class='btn btn--primary btn--sm' href='/register.html' style='margin-top:1.1rem'>" + esc(registrationClosed ? "Registration closed" : f.cta) + " →</a>";
