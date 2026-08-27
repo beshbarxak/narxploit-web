@@ -159,8 +159,12 @@
   ],
   "flagship": {
     "name": "Narxoz CTF",
-    "blurb": "An international jeopardy-style CTF hosted by NarXploit and Narxoz University. Compete, solve cybersecurity challenges, and represent your university on the international stage.",
+    "blurb": "An international, scenario-based cyber range CTF hosted by NarXploit and Narxoz University. Teams progress through an isolated enterprise environment, establishing access in the DMZ, pivoting into Active Directory, and advancing to the SCADA/OT segment. Each stage contains objectives and flags within the authorized competition infrastructure.",
     "when": "10 October 2026",
+    "format": "Scenario-based Cyber Range CTF",
+    "route": "DMZ → Active Directory → SCADA/OT",
+    "registrationDeadline": "30 September 2026 · 23:59 (UTC+5)",
+    "registrationClosesAt": "2026-10-01T00:00:00+05:00",
     "cta": "Register now",
     "prizes": [
       {
@@ -192,7 +196,7 @@
       "m": "Oct",
       "year": 2026,
       "title": "Narxoz CTF — International CTF",
-      "desc": "International jeopardy-style CTF. Prize fund: 1st — ₸1,000,000; 2nd — ₸500,000; 3rd — ₸200,000.",
+      "desc": "Scenario-based cyber range: DMZ → Active Directory → SCADA/OT. Registration closes 30 September 2026 at 23:59 (UTC+5). Prize fund: 1st — ₸1,000,000; 2nd — ₸500,000; 3rd — ₸200,000.",
       "type": "CTF",
       "upcoming": true
     }
@@ -263,7 +267,50 @@
     "emeritus": []
   },
   "achievements": {
-    "highlights": []
+    "highlights": [
+      {
+        "place": "🏆 8",
+        "name": "STS Cyber Challenge Final",
+        "meta": "",
+        "pts": ""
+      },
+      {
+        "place": "🏆 10",
+        "name": "ITFEST 2025",
+        "meta": "",
+        "pts": ""
+      },
+      {
+        "place": "🏆 19",
+        "name": "AITU CTF FINAL 2026 ",
+        "meta": "",
+        "pts": ""
+      },
+      {
+        "place": "🏆 2",
+        "name": "SUCTF 2026",
+        "meta": "500,000 ₸",
+        "pts": ""
+      },
+      {
+        "place": "🏆 3",
+        "name": "Cybersecurity Challenge II",
+        "meta": "200,000 ₸",
+        "pts": ""
+      },
+      {
+        "place": "🏆 3",
+        "name": "SOC Simulation Challenge",
+        "meta": "50,000 ₸",
+        "pts": ""
+      },
+      {
+        "place": "🏆 4 & 6",
+        "name": "CyberTech CTF 2026",
+        "meta": "",
+        "pts": ""
+      }
+    ]
   },
   "sponsors": [],
   "faq": [

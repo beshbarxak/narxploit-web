@@ -29,6 +29,7 @@ const { SCHEMA, ADMIN_SECTIONS, ORDER } = require("./lib/schema");
 const { validateContent } = require("./lib/validate");
 const registrations = require("./lib/registrations");
 const email = require("./lib/email");
+const event = require("./lib/event");
 
 const ROOT = path.resolve(__dirname, "..");
 const ADMIN_DIR = path.join(__dirname, "..", "admin");
@@ -257,6 +258,13 @@ function resolveAdmin(pathname) {
 async function handleApi(req, res, pathname) {
   // ---- public CTF team registration (strict validation + per-IP rate limit) ----
   if (pathname === "/api/register" && req.method === "POST") {
+    let flagship = {};
+    try { flagship = loadContent().flagship || {}; } catch { /* use the fixed fallback deadline */ }
+    if (event.registrationIsClosed(flagship)) {
+      return sendJson(res, 410, {
+        error: `registration closed on ${flagship.registrationDeadline || event.DEFAULT_REGISTRATION_DEADLINE}`,
+      });
+    }
     const ip = clientIp(req);
     const retryAfter = registrations.submissionRetryAfter(ip);
     if (retryAfter) {

@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <meta name="description" content="Register your team for Narxoz CTF, an international cybersecurity competition hosted by NarXploit and Narxoz University." />
+  <meta name="description" content="Register your team for Narxoz CTF, an international scenario-based cyber range hosted by NarXploit and Narxoz University." />
   <meta name="theme-color" content="#0a0a0e" />
   <title>Narxoz CTF · Registration</title>
 
@@ -11,8 +11,8 @@
   <link rel="alternate icon" href="/assets/img/favicon.ico" />
   <link rel="preload" href="/assets/fonts/space-grotesk-700-latin.woff2" as="font" type="font/woff2" crossorigin />
   <link rel="stylesheet" href="/assets/css/fonts.css" />
-  <link rel="stylesheet" href="/assets/css/styles.css" />
-  <link rel="stylesheet" href="/assets/css/register.css?v=20260816-2" />
+  <link rel="stylesheet" href="/assets/css/styles.css?v=20260827-1" />
+  <link rel="stylesheet" href="/assets/css/register.css?v=20260827-1" />
 </head>
 <body class="registration-page">
   <header class="registration-nav">
@@ -31,13 +31,19 @@
         <h1 id="registration-title" data-registration-name>Narxoz CTF</h1>
         <p class="registration-date" data-registration-date>10 October 2026</p>
         <p class="registration-blurb" data-registration-blurb>
-          An international jeopardy-style cybersecurity competition hosted by NarXploit and Narxoz University.
+          An international, scenario-based cyber range CTF hosted by NarXploit and Narxoz University.
         </p>
 
         <div class="registration-facts" aria-label="Event details">
-          <div><span>format</span><b>Jeopardy-style CTF</b></div>
+          <div><span>format</span><b data-registration-format>Scenario-based Cyber Range CTF</b></div>
+          <div><span>path</span><b data-registration-route>DMZ → Active Directory → SCADA/OT</b></div>
+          <div><span>deadline</span><b data-registration-deadline>30 September 2026 · 23:59 (UTC+5)</b></div>
           <div><span>scope</span><b>International</b></div>
           <div><span>host</span><b>NarXploit · Narxoz University</b></div>
+        </div>
+
+        <div class="registration-route" data-registration-route-flow aria-label="Competition scenario path">
+          <span>DMZ</span><i aria-hidden="true">→</i><span>Active Directory</span><i aria-hidden="true">→</i><span>SCADA / OT</span>
         </div>
 
         <div class="registration-prizes">
@@ -109,6 +115,6 @@
   </footer>
 
   <script src="/data/content.js"></script>
-  <script src="/assets/js/register.js?v=20260819-1"></script>
+  <script src="/assets/js/register.js?v=20260827-1"></script>
 </body>
 </html>

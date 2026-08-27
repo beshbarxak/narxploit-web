@@ -139,17 +139,21 @@
   function renderFlagship() {
     var wrap = $("[data-flagship]"); if (!wrap) return;
     var f = D.flagship;
+    var closesAt = Date.parse(f.registrationClosesAt || "");
+    var registrationClosed = Number.isFinite(closesAt) && Date.now() >= closesAt;
     var prizes = (f.prizes || []).map(function (p) {
       return "<span class='flagship__prize'><b>" + esc(p.place) + "</b> " + esc(p.amount) + "</span>";
     }).join("");
     wrap.innerHTML =
       "<span class='card__tag'>flagship</span>" +
       "<div style='display:flex; align-items:center; gap:0.6rem; margin-bottom:0.5rem'>" +
-      "<span class='pill pill--tryout'>international CTF</span><span style='font-family:var(--f-mono); font-size:0.8rem; color:var(--dim)'>" + esc(f.when) + "</span></div>" +
+      "<span class='pill pill--tryout'>" + esc(f.format || "international CTF") + "</span><span style='font-family:var(--f-mono); font-size:0.8rem; color:var(--dim)'>" + esc(f.when) + "</span></div>" +
       "<h3 style='font-size:1.5rem'>" + esc(f.name) + "</h3>" +
       "<p style='max-width:60ch'>" + esc(f.blurb) + "</p>" +
+      (f.route ? "<div class='flagship__route'>" + esc(f.route) + "</div>" : "") +
+      (f.registrationDeadline ? "<div class='flagship__deadline'>Registration closes: " + esc(f.registrationDeadline) + "</div>" : "") +
       (prizes ? "<div class='flagship__prizes'>" + prizes + "</div>" : "") +
-      "<a class='btn btn--primary btn--sm' href='/register.html' style='margin-top:1.1rem'>" + esc(f.cta) + " →</a>";
+      "<a class='btn btn--primary btn--sm' href='/register.html' style='margin-top:1.1rem'>" + esc(registrationClosed ? "Registration closed" : f.cta) + " →</a>";
   }
 
   function renderEvents() {

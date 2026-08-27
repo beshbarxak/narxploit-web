@@ -16,10 +16,25 @@
   var name = one("[data-registration-name]");
   var date = one("[data-registration-date]");
   var blurb = one("[data-registration-blurb]");
+  var format = one("[data-registration-format]");
+  var route = one("[data-registration-route]");
+  var deadline = one("[data-registration-deadline]");
   if (name) name.textContent = D.flagship.name;
   if (date) date.textContent = D.flagship.when;
   if (blurb) blurb.textContent = D.flagship.blurb;
+  if (format) format.textContent = D.flagship.format;
+  if (route) route.textContent = D.flagship.route;
+  if (deadline) deadline.textContent = D.flagship.registrationDeadline;
   document.title = D.flagship.name + " · Registration";
+
+  var routeFlow = one("[data-registration-route-flow]");
+  if (routeFlow && D.flagship.route) {
+    routeFlow.replaceChildren();
+    String(D.flagship.route).split(/\s*→\s*/).forEach(function (stage, index) {
+      if (index) routeFlow.appendChild(element("i", "", "→"));
+      routeFlow.appendChild(element("span", "", stage));
+    });
+  }
 
   var prizes = one("[data-registration-prizes]");
   if (prizes) {
@@ -45,6 +60,8 @@
   var memberTabs = [];
   var memberPanels = [];
   var activeMember = 0;
+  var closesAt = Date.parse(D.flagship.registrationClosesAt || "");
+  var registrationClosed = Number.isFinite(closesAt) && Date.now() >= closesAt;
 
   function makeField(index, key, labelText, type, options) {
     options = options || {};
@@ -136,8 +153,8 @@
     memberPanels.forEach(function (panel, index) {
       var enabled = index < count;
       panel.querySelectorAll("input, textarea").forEach(function (input) {
-        input.disabled = !enabled;
-        input.required = enabled;
+        input.disabled = !enabled || registrationClosed;
+        input.required = enabled && !registrationClosed;
       });
     });
     if (activeMember >= count) showMember(0);
@@ -147,6 +164,17 @@
   teamSize.addEventListener("change", applyTeamSize);
   applyTeamSize();
 
+  if (registrationClosed) {
+    form.classList.add("is-closed");
+    form.querySelectorAll("input, select, textarea, button").forEach(function (control) {
+      control.disabled = true;
+    });
+    var closedSubmit = form.querySelector('[type="submit"]');
+    if (closedSubmit) closedSubmit.textContent = "Registration closed";
+    status.className = "registration-status is-closed";
+    status.textContent = "Registration closed on " + D.flagship.registrationDeadline + ".";
+  }
+
   function memberValue(index, key) {
     var input = memberPanels[index].querySelector('[data-member-field="' + key + '"]');
     return clean(input && input.value);
@@ -154,6 +182,7 @@
 
   form.addEventListener("submit", async function (event) {
     event.preventDefault();
+    if (registrationClosed) return;
     status.className = "registration-status";
     status.textContent = "";
 

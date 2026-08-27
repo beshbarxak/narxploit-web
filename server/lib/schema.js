@@ -94,6 +94,10 @@ const SCHEMA = {
       name:  { type: "text", label: "Name", max: 80 },
       blurb: { type: "textarea", label: "Blurb", max: 500 },
       when:  { type: "text", label: "When", max: 80 },
+      format: { type: "text", label: "Format", max: 100 },
+      route: { type: "text", label: "Scenario path", max: 120 },
+      registrationDeadline: { type: "text", label: "Registration deadline", max: 100 },
+      registrationClosesAt: { type: "text", label: "Registration closes at (ISO 8601)", max: 40 },
       cta:   { type: "text", label: "CTA label", max: 60 },
       prizes: {
         kind: "list", label: "Prize fund", titleField: "place", max: 5,
