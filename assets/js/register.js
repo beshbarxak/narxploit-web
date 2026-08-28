@@ -17,11 +17,15 @@
   var date = one("[data-registration-date]");
   var blurb = one("[data-registration-blurb]");
   var format = one("[data-registration-format]");
+  var mode = one("[data-registration-mode]");
+  var venue = one("[data-registration-venue]");
   var deadline = one("[data-registration-deadline]");
   if (name) name.textContent = D.flagship.name;
   if (date) date.textContent = D.flagship.when;
   if (blurb) blurb.textContent = D.flagship.blurb;
   if (format) format.textContent = D.flagship.format;
+  if (mode) mode.textContent = D.flagship.mode;
+  if (venue) venue.textContent = D.flagship.venue;
   if (deadline) deadline.textContent = D.flagship.registrationDeadline;
   document.title = D.flagship.name + " · Registration";
 

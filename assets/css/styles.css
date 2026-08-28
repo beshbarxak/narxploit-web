@@ -501,6 +501,8 @@ body::after {
 .flagship__prizes { display: flex; flex-wrap: wrap; gap: 0.55rem; margin-top: 1.15rem; }
 .flagship__prize { padding: 0.38rem 0.65rem; border: 1px solid var(--red-line); border-radius: 7px; color: var(--muted); font-family: var(--f-mono); font-size: 0.76rem; }
 .flagship__prize b { color: var(--red-glow); margin-right: 0.3rem; }
+.flagship__venue { margin-top: 0.9rem; color: var(--muted); font-family: var(--f-mono); font-size: 0.8rem; }
+.flagship__venue b { color: var(--text); }
 .flagship__deadline { margin-top: 0.55rem; color: var(--red-glow); font-family: var(--f-mono); font-size: 0.78rem; }
 
 

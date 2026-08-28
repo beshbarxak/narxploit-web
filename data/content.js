@@ -166,6 +166,8 @@ window.NARX = {
     "blurb": "An international, scenario-based cyber range CTF hosted by NarXploit and Narxoz University. Teams work through an isolated competition environment, completing connected technical objectives and submitting flags within the authorized infrastructure.",
     "when": "10 October 2026",
     "format": "Scenario-based Cyber Range CTF",
+    "mode": "Offline",
+    "venue": "Narxoz University · 55 Zhandosov Street, Almaty, Kazakhstan",
     "registrationDeadline": "30 September 2026 · 23:59 (UTC+5)",
     "registrationClosesAt": "2026-10-01T00:00:00+05:00",
     "cta": "Register now",
@@ -199,7 +201,7 @@ window.NARX = {
       "m": "Oct",
       "year": 2026,
       "title": "Narxoz CTF — International CTF",
-      "desc": "International scenario-based cyber range CTF. Registration closes 30 September 2026 at 23:59 (UTC+5). Prize fund: 1st — ₸1,000,000; 2nd — ₸500,000; 3rd — ₸200,000.",
+      "desc": "International offline scenario-based cyber range CTF at Narxoz University, 55 Zhandosov Street, Almaty. Registration closes 30 September 2026 at 23:59 (UTC+5). Prize fund: 1st — ₸1,000,000; 2nd — ₸500,000; 3rd — ₸200,000.",
       "type": "CTF",
       "upcoming": true
     }
