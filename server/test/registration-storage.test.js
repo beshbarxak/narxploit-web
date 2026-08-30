@@ -16,13 +16,15 @@ test("database connection enforces full TLS certificate verification", () => {
 function fakePostgres() {
   const rows = [];
   const queries = [];
+  const guestRows = [];
   return {
     rows,
+    guestRows,
     queries,
     async query(sql, params = []) {
       const normalized = String(sql).replace(/\s+/g, " ").trim();
       queries.push(normalized);
-      if (normalized.startsWith("CREATE TABLE") || normalized.startsWith("ALTER TABLE") || normalized.startsWith("CREATE INDEX") || normalized.startsWith("CREATE OR REPLACE VIEW")) {
+      if (normalized.startsWith("CREATE TABLE") || normalized.startsWith("ALTER TABLE") || normalized.startsWith("CREATE INDEX") || normalized.startsWith("CREATE UNIQUE INDEX") || normalized.startsWith("CREATE OR REPLACE VIEW")) {
         return { rows: [] };
       }
       if (normalized.startsWith("INSERT INTO registrations")) {
@@ -38,6 +40,34 @@ function fakePostgres() {
           last_notification: params[8] ? JSON.parse(params[8]) : null,
         };
         rows.unshift(row);
+        return { rows: [row] };
+      }
+      if (normalized.startsWith("INSERT INTO guest_registrations")) {
+        const row = {
+          id: params[0],
+          created_at: new Date(params[1]),
+          updated_at: new Date(params[2]),
+          status: params[3],
+          event: params[4],
+          full_name: params[5],
+          email: params[6],
+          phone: params[7],
+          telegram: params[8],
+          organization: params[9],
+          category: params[10],
+          location: params[11],
+        };
+        guestRows.unshift(row);
+        return { rows: [row] };
+      }
+      if (normalized === "SELECT * FROM guest_registrations ORDER BY created_at DESC") {
+        return { rows: [...guestRows] };
+      }
+      if (normalized.startsWith("UPDATE guest_registrations")) {
+        const row = guestRows.find((item) => item.id === params[0]);
+        if (!row) return { rows: [] };
+        row.status = params[1];
+        row.updated_at = new Date();
         return { rows: [row] };
       }
       if (normalized === "SELECT * FROM registrations ORDER BY created_at DESC") {
@@ -100,6 +130,30 @@ test("PostgreSQL storage keeps registrations and status changes", async (t) => {
     recipient: "captain@example.com",
   });
   assert.equal(notified.lastNotification.type, "received");
+
+});
+test("PostgreSQL storage keeps guest registrations separately", async (t) => {
+  const database = fakePostgres();
+  registrations.resetStorageForTests();
+  t.after(() => registrations.resetStorageForTests());
+
+  assert.equal(await registrations.initializeStorage({ pool: database }), "postgresql");
+  const guest = await registrations.createGuestRegistration({
+    fullName: "Guest One",
+    email: "guest@example.com",
+    phone: "+7 700 111 22 33",
+    telegram: "",
+    organization: "Narxoz University",
+    category: "Student",
+    location: "Almaty, Kazakhstan",
+  });
+
+  assert.match(guest.id, /^[a-f0-9]{24}$/);
+  assert.equal((await registrations.loadGuestRegistrations())[0].fullName, "Guest One");
+  assert.equal((await registrations.loadRegistrations()).length, 0);
+
+  const updated = await registrations.updateGuestStatus(guest.id, "approved");
+  assert.equal(updated.status, "approved");
 });
 
 test("Render refuses to start without persistent registration storage", async (t) => {

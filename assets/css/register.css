@@ -16,6 +16,7 @@
 .registration-main { padding: clamp(3rem, 7vw, 6.5rem) 0; }
 .registration-layout {
   display: grid;
+.registration-nav__actions { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 0.6rem; }
   grid-template-columns: minmax(280px, 0.75fr) minmax(0, 1.25fr);
   gap: clamp(2.5rem, 6vw, 6rem);
   align-items: start;

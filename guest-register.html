@@ -1,0 +1,130 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="description" content="Register to attend Narxoz CTF 2026 as a guest at Narxoz University in Almaty." />
+  <meta name="theme-color" content="#0a0a0e" />
+  <title>Narxoz CTF · Guest Registration</title>
+
+  <link rel="icon" href="/assets/img/favicon.svg" type="image/svg+xml" />
+  <link rel="alternate icon" href="/assets/img/favicon.ico" />
+  <link rel="preload" href="/assets/fonts/space-grotesk-700-latin.woff2" as="font" type="font/woff2" crossorigin />
+  <link rel="stylesheet" href="/assets/css/fonts.css" />
+  <link rel="stylesheet" href="/assets/css/styles.css?v=20260830-1" />
+  <link rel="stylesheet" href="/assets/css/register.css?v=20260830-1" />
+</head>
+<body class="registration-page">
+  <header class="registration-nav">
+    <div class="container registration-nav__inner">
+      <a class="brand" href="/" aria-label="NarXploit home">
+        <span class="wordmark">NAR<span class="x">X</span>PLOIT</span>
+      </a>
+      <div class="registration-nav__actions">
+        <a class="btn btn--ghost btn--sm" href="/register.html">Team registration</a>
+        <a class="btn btn--ghost btn--sm" href="/#events">← Back to events</a>
+      </div>
+    </div>
+  </header>
+
+  <main class="registration-main">
+    <div class="container registration-layout">
+      <section class="registration-intro" aria-labelledby="guest-registration-title">
+        <span class="eyebrow">International CTF · Guest Registration</span>
+        <h1 id="guest-registration-title" data-registration-name>Narxoz CTF</h1>
+        <p class="registration-date" data-registration-date>10 October 2026</p>
+        <p class="registration-blurb">
+          Attend Narxoz CTF as a guest, meet the community, and follow the competition from the event venue.
+        </p>
+
+        <div class="registration-facts" aria-label="Event details">
+          <div><span>mode</span><b data-registration-mode>Offline</b></div>
+          <div><span>venue</span><b data-registration-venue>Narxoz University · 55 Zhandosov Street, Almaty, Kazakhstan</b></div>
+          <div><span>deadline</span><b data-registration-deadline>30 September 2026 · 23:59 (UTC+5)</b></div>
+          <div><span>date</span><b data-registration-date-fact>10 October 2026</b></div>
+          <div><span>host</span><b>NarXploit · Narxoz University</b></div>
+        </div>
+      </section>
+
+      <section class="registration-card" aria-labelledby="guest-form-title">
+        <div class="registration-card__head">
+          <span class="registration-card__step">guest application</span>
+          <h2 id="guest-form-title">Register as a guest</h2>
+          <p>Guest requests are reviewed separately. This form does not register you as a competing team.</p>
+        </div>
+
+        <form id="guestRegistrationForm" class="registration-form">
+          <div class="registration-form__row">
+            <label>
+              <span>Full name *</span>
+              <input name="fullName" type="text" maxlength="100" autocomplete="name" required />
+            </label>
+            <label>
+              <span>Email *</span>
+              <input name="email" type="email" maxlength="160" autocomplete="email" required />
+            </label>
+          </div>
+
+          <div class="registration-form__row">
+            <label>
+              <span>Phone number *</span>
+              <input name="phone" type="tel" maxlength="40" autocomplete="tel" required />
+            </label>
+            <label>
+              <span>Telegram</span>
+              <input name="telegram" type="text" maxlength="60" placeholder="@username" autocomplete="off" />
+            </label>
+          </div>
+
+          <div class="registration-form__row">
+            <label>
+              <span>University / organization *</span>
+              <input name="organization" type="text" maxlength="120" autocomplete="organization" required />
+            </label>
+            <label>
+              <span>Guest category *</span>
+              <select name="category" required>
+                <option value="">Select category</option>
+                <option value="Student">Student</option>
+                <option value="University staff">University staff</option>
+                <option value="Industry professional">Industry professional</option>
+                <option value="Organizer / partner">Organizer / partner</option>
+                <option value="Other">Other</option>
+              </select>
+            </label>
+          </div>
+
+          <label>
+            <span>City / country *</span>
+            <input name="location" type="text" maxlength="120" autocomplete="address-level2" placeholder="Almaty, Kazakhstan" required />
+          </label>
+
+          <label class="registration-honeypot" aria-hidden="true">
+            <span>Website</span>
+            <input name="website" type="text" tabindex="-1" autocomplete="off" />
+          </label>
+
+          <label class="registration-consent">
+            <input name="consent" type="checkbox" required />
+            <span>I confirm that the information is correct and consent to its collection and processing for organizing Narxoz CTF.</span>
+          </label>
+
+          <button class="btn btn--primary registration-submit" type="submit">Submit guest registration →</button>
+          <p id="guestRegistrationStatus" class="registration-status" role="status" aria-live="polite"></p>
+          <noscript><p class="registration-status">JavaScript is required to submit a guest registration.</p></noscript>
+        </form>
+      </section>
+    </div>
+  </main>
+
+  <footer class="registration-footer">
+    <div class="container">
+      <span>Narxoz CTF 2026 · Guest Registration</span>
+      <a data-registration-email href="#">Contact organizers</a>
+    </div>
+  </footer>
+
+  <script src="/data/content.js"></script>
+  <script src="/assets/js/guest-register.js?v=20260830-1"></script>
+</body>
+</html>

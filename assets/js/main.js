@@ -153,7 +153,10 @@
       (f.venue ? "<div class='flagship__venue'><b>" + esc(f.mode || "Offline") + "</b> · " + esc(f.venue) + "</div>" : "") +
       (f.registrationDeadline ? "<div class='flagship__deadline'>Registration closes: " + esc(f.registrationDeadline) + "</div>" : "") +
       (prizes ? "<div class='flagship__prizes'>" + prizes + "</div>" : "") +
-      "<a class='btn btn--primary btn--sm' href='/register.html' style='margin-top:1.1rem'>" + esc(registrationClosed ? "Registration closed" : f.cta) + " →</a>";
+      "<div class='flagship__actions'>" +
+      "<a class='btn btn--primary btn--sm' href='/register.html'>" + esc(registrationClosed ? "Registration closed" : f.cta) + " →</a>" +
+      "<a class='btn btn--ghost btn--sm' href='/guest-register.html'>" + esc(registrationClosed ? "Guest registration closed" : "Guest registration") + " →</a>" +
+      "</div>";
   }
 
   function renderEvents() {

@@ -234,6 +234,8 @@ function sendFile(req, res, absPath, { admin = false } = {}) {
 function resolvePublic(pathname) {
   if (pathname === "/" || pathname === "/index.html") return path.join(ROOT, "index.html");
   if (pathname === "/register" || pathname === "/register.html") return path.join(ROOT, "register.html");
+  if (pathname === "/guest-register" || pathname === "/guest-register.html")
+    return path.join(ROOT, "guest-register.html");
   if (pathname === "/data/content.js") return path.join(ROOT, "data", "content.js");
   if (pathname.startsWith("/assets/")) {
     const rel = pathname.replace(/^\/+/, "");
@@ -287,6 +289,38 @@ async function handleApi(req, res, pathname) {
     return sendJson(res, 201, { ok: true, id: registration.id, emailQueued: notification.queued });
   }
 
+  // ---- public guest registration (stored separately from competing teams) ----
+  if (pathname === "/api/register-guest" && req.method === "POST") {
+    let flagship = {};
+    try { flagship = loadContent().flagship || {}; } catch { /* use the fixed fallback deadline */ }
+    if (event.registrationIsClosed(flagship)) {
+      return sendJson(res, 410, {
+        error: `registration closed on ${flagship.registrationDeadline || event.DEFAULT_REGISTRATION_DEADLINE}`,
+      });
+    }
+    const ip = clientIp(req);
+    const retryAfter = registrations.submissionRetryAfter(ip);
+    if (retryAfter) {
+      res.setHeader("Retry-After", retryAfter);
+      return sendJson(res, 429, { error: `too many submissions — retry in ${retryAfter}s` });
+    }
+    registrations.recordSubmission(ip);
+    let body;
+    try { body = await readJsonBody(req); }
+    catch (e) { return sendJson(res, e.status || 400, { error: e.msg || "bad request" }); }
+    const result = registrations.validateGuestRegistration(body);
+    if (!result.ok) return sendJson(res, 400, { error: "validation failed", details: result.errors });
+    try {
+      const guest = await registrations.createGuestRegistration(result.value);
+      return sendJson(res, 201, { ok: true, id: guest.id });
+    } catch (error) {
+      if (registrations.isDuplicateGuestError(error)) {
+        return sendJson(res, 409, { error: "this email is already registered as a guest" });
+      }
+      return sendJson(res, 500, { error: "could not save guest registration" });
+    }
+  }
+
   // ---- login (rate-limited, no session required) ----
   if (pathname === "/api/login" && req.method === "POST") {
     if (!config) return sendJson(res, 503, { error: "admin not configured — run: node server/setup.js" });
@@ -337,6 +371,12 @@ async function handleApi(req, res, pathname) {
     catch { return sendJson(res, 500, { error: "could not read registrations" }); }
   }
 
+  if (pathname === "/api/guest-registrations" && req.method === "GET") {
+    try {
+      return sendJson(res, 200, { registrations: await registrations.loadGuestRegistrations() });
+    } catch { return sendJson(res, 500, { error: "could not read guest registrations" }); }
+  }
+
   if (pathname.startsWith("/api/registrations/") && req.method === "PUT") {
     if (!auth.safeEqual(req.headers["x-csrf-token"] || "", session.csrf))
       return sendJson(res, 403, { error: "bad or missing CSRF token" });
@@ -364,6 +404,24 @@ async function handleApi(req, res, pathname) {
       notification = await notifyCaptain(updated, nextStatus);
     }
     return sendJson(res, 200, { ok: true, registration: updated, notification });
+  }
+
+  if (pathname.startsWith("/api/guest-registrations/") && req.method === "PUT") {
+    if (!auth.safeEqual(req.headers["x-csrf-token"] || "", session.csrf))
+      return sendJson(res, 403, { error: "bad or missing CSRF token" });
+    const id = pathname.slice("/api/guest-registrations/".length);
+    let body;
+    try { body = await readJsonBody(req); }
+    catch (e) { return sendJson(res, e.status || 400, { error: e.msg || "bad request" }); }
+    const nextStatus = String(body.status || "");
+    if (!registrations.ALLOWED_STATUSES.has(nextStatus)) {
+      return sendJson(res, 400, { error: "invalid guest registration or status" });
+    }
+    let updated;
+    try { updated = await registrations.updateGuestStatus(id, nextStatus); }
+    catch { return sendJson(res, 500, { error: "could not update guest registration status" }); }
+    if (!updated) return sendJson(res, 400, { error: "invalid guest registration or status" });
+    return sendJson(res, 200, { ok: true, registration: updated });
   }
 
   if (pathname === "/api/content" && req.method === "PUT") {

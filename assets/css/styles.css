@@ -506,6 +506,7 @@ body::after {
 .flagship__deadline { margin-top: 0.55rem; color: var(--red-glow); font-family: var(--f-mono); font-size: 0.78rem; }
 
 
+.flagship__actions { display: flex; flex-wrap: wrap; gap: 0.65rem; margin-top: 1.1rem; }
 /* FAQ */
 .faq { display: grid; gap: 0.7rem; max-width: 780px; }
 .faq details {

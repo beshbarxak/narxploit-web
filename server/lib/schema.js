@@ -226,6 +226,12 @@ const ADMIN_SECTIONS = [
     view: "registrations",
     content: [],
   },
+  {
+    key: "guest-registrations",
+    label: "Guests",
+    view: "guest-registrations",
+    content: [],
+  },
 ];
 
 const ORDER = ADMIN_SECTIONS.map((section) => section.key);

@@ -12,9 +12,18 @@ const path = require("path");
 
 const ROOT = path.resolve(__dirname, "..", "..");
 const FILE_PATH = path.join(ROOT, "data", "registrations.json");
+const GUEST_FILE_PATH = path.join(ROOT, "data", "guest-registrations.json");
 const MAX_REGISTRATIONS = 5000;
+const MAX_GUEST_REGISTRATIONS = 5000;
 const MAX_SUBMISSIONS_PER_HOUR = 8;
 const ALLOWED_STATUSES = new Set(["new", "reviewing", "approved", "rejected"]);
+const GUEST_CATEGORIES = new Set([
+  "Student",
+  "University staff",
+  "Industry professional",
+  "Organizer / partner",
+  "Other",
+]);
 const attempts = new Map();
 let pool = null;
 let storageMode = "uninitialized";
@@ -65,6 +74,33 @@ const CREATE_MEMBERS_VIEW_SQL = `
   FROM registrations AS r
   CROSS JOIN LATERAL jsonb_array_elements(r.members)
     WITH ORDINALITY AS member(data, member_number)
+`;
+
+const CREATE_GUEST_TABLE_SQL = `
+  CREATE TABLE IF NOT EXISTS guest_registrations (
+    id varchar(24) PRIMARY KEY,
+    created_at timestamptz NOT NULL,
+    updated_at timestamptz NOT NULL,
+    status text NOT NULL CHECK (status IN ('new', 'reviewing', 'approved', 'rejected')),
+    event text NOT NULL,
+    full_name text NOT NULL,
+    email text NOT NULL,
+    phone text NOT NULL,
+    telegram text NOT NULL DEFAULT '',
+    organization text NOT NULL,
+    category text NOT NULL,
+    location text NOT NULL
+  )
+`;
+
+const CREATE_GUEST_INDEX_SQL = `
+  CREATE INDEX IF NOT EXISTS guest_registrations_created_at_idx
+  ON guest_registrations (created_at DESC)
+`;
+
+const CREATE_GUEST_EMAIL_INDEX_SQL = `
+  CREATE UNIQUE INDEX IF NOT EXISTS guest_registrations_email_unique_idx
+  ON guest_registrations ((lower(email)))
 `;
 
 const CTRL = new RegExp("[\\x00-\\x08\\x0B\\x0C\\x0E-\\x1F\\x7F]", "g");
@@ -124,9 +160,44 @@ function validateRegistration(payload) {
   };
 }
 
+function validateGuestRegistration(payload) {
+  const errors = [];
+  if (!payload || typeof payload !== "object" || Array.isArray(payload)) {
+    return { ok: false, errors: ["payload must be an object"], value: null };
+  }
+  if (clean(payload.website, 200)) return { ok: false, errors: ["invalid submission"], value: null };
+  if (payload.consent !== true) errors.push("consent: required");
+
+  const email = required(payload.email, 160, "email", errors).toLowerCase();
+  if (email && !validEmail(email)) errors.push("email: invalid");
+  const category = required(payload.category, 60, "category", errors);
+  if (category && !GUEST_CATEGORIES.has(category)) errors.push("category: invalid");
+
+  const value = {
+    fullName: required(payload.fullName, 100, "fullName", errors),
+    email,
+    phone: required(payload.phone, 40, "phone", errors),
+    telegram: clean(payload.telegram, 60),
+    organization: required(payload.organization, 120, "organization", errors),
+    category,
+    location: required(payload.location, 120, "location", errors),
+  };
+  return { ok: errors.length === 0, errors, value: errors.length ? null : value };
+}
+
 function loadFileRegistrations() {
   try {
     const data = JSON.parse(fs.readFileSync(FILE_PATH, "utf8"));
+    return Array.isArray(data) ? data : [];
+  } catch (error) {
+    if (error && error.code === "ENOENT") return [];
+    throw error;
+  }
+}
+
+function loadFileGuestRegistrations() {
+  try {
+    const data = JSON.parse(fs.readFileSync(GUEST_FILE_PATH, "utf8"));
     return Array.isArray(data) ? data : [];
   } catch (error) {
     if (error && error.code === "ENOENT") return [];
@@ -146,6 +217,20 @@ function atomicFileWrite(data) {
   }
   fs.renameSync(tmp, FILE_PATH);
   try { fs.chmodSync(FILE_PATH, 0o600); } catch { /* best effort on non-POSIX hosts */ }
+}
+
+function atomicGuestFileWrite(data) {
+  fs.mkdirSync(path.dirname(GUEST_FILE_PATH), { recursive: true });
+  const tmp = path.join(path.dirname(GUEST_FILE_PATH), `.guest-registrations.tmp-${process.pid}`);
+  const fd = fs.openSync(tmp, "w", 0o600);
+  try {
+    fs.writeSync(fd, JSON.stringify(data, null, 2) + "\n");
+    fs.fsyncSync(fd);
+  } finally {
+    fs.closeSync(fd);
+  }
+  fs.renameSync(tmp, GUEST_FILE_PATH);
+  try { fs.chmodSync(GUEST_FILE_PATH, 0o600); } catch { /* best effort on non-POSIX hosts */ }
 }
 
 function createFileRegistration(value) {
@@ -191,6 +276,39 @@ function recordFileNotification(id, notification) {
   return registration;
 }
 
+function createFileGuestRegistration(value) {
+  const guests = loadFileGuestRegistrations();
+  if (guests.length >= MAX_GUEST_REGISTRATIONS) throw new Error("guest registration storage is full");
+  if (guests.some((guest) => guest.email.toLowerCase() === value.email.toLowerCase())) {
+    const error = new Error("guest email is already registered");
+    error.code = "GUEST_EMAIL_EXISTS";
+    throw error;
+  }
+  const now = new Date().toISOString();
+  const guest = {
+    id: crypto.randomBytes(12).toString("hex"),
+    createdAt: now,
+    updatedAt: now,
+    status: "new",
+    event: "Narxoz CTF 2026",
+    ...value,
+  };
+  guests.unshift(guest);
+  atomicGuestFileWrite(guests);
+  return guest;
+}
+
+function updateFileGuestStatus(id, status) {
+  if (!/^[a-f0-9]{24}$/.test(String(id)) || !ALLOWED_STATUSES.has(status)) return null;
+  const guests = loadFileGuestRegistrations();
+  const guest = guests.find((item) => item.id === id);
+  if (!guest) return null;
+  guest.status = status;
+  guest.updatedAt = new Date().toISOString();
+  atomicGuestFileWrite(guests);
+  return guest;
+}
+
 function dateIso(value) {
   const date = value instanceof Date ? value : new Date(value);
   return date.toISOString();
@@ -226,6 +344,41 @@ function registrationValues(registration) {
   ];
 }
 
+function guestRegistrationFromRow(row) {
+  if (!row) return null;
+  return {
+    id: row.id,
+    createdAt: dateIso(row.created_at),
+    updatedAt: dateIso(row.updated_at),
+    status: row.status,
+    event: row.event,
+    fullName: row.full_name,
+    email: row.email,
+    phone: row.phone,
+    telegram: row.telegram,
+    organization: row.organization,
+    category: row.category,
+    location: row.location,
+  };
+}
+
+function guestRegistrationValues(guest) {
+  return [
+    guest.id,
+    guest.createdAt,
+    guest.updatedAt,
+    guest.status,
+    guest.event,
+    guest.fullName,
+    guest.email,
+    guest.phone,
+    guest.telegram,
+    guest.organization,
+    guest.category,
+    guest.location,
+  ];
+}
+
 function secureConnectionString(value) {
   return String(value).replace(
     /([?&])sslmode=(?:prefer|require|verify-ca)(?=&|$)/g,
@@ -246,11 +399,32 @@ async function insertRegistration(registration, { ignoreConflict = false } = {})
   return result.rows[0] ? registrationFromRow(result.rows[0]) : null;
 }
 
+async function insertGuestRegistration(guest, { ignoreConflict = false } = {}) {
+  const conflict = ignoreConflict ? "ON CONFLICT DO NOTHING" : "";
+  const result = await pool.query(`
+    INSERT INTO guest_registrations
+      (id, created_at, updated_at, status, event, full_name, email, phone, telegram, organization, category, location)
+    SELECT $1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12
+    WHERE (SELECT count(*) FROM guest_registrations) < $13
+    ${conflict}
+    RETURNING *
+  `, [...guestRegistrationValues(guest), MAX_GUEST_REGISTRATIONS]);
+  return result.rows[0] ? guestRegistrationFromRow(result.rows[0]) : null;
+}
+
 async function migrateLegacyFile() {
   const legacy = loadFileRegistrations();
   for (const registration of legacy) {
     if (!registration || !/^[a-f0-9]{24}$/.test(String(registration.id))) continue;
     await insertRegistration(registration, { ignoreConflict: true });
+  }
+}
+
+async function migrateLegacyGuestFile() {
+  const legacy = loadFileGuestRegistrations();
+  for (const guest of legacy) {
+    if (!guest || !/^[a-f0-9]{24}$/.test(String(guest.id))) continue;
+    await insertGuestRegistration(guest, { ignoreConflict: true });
   }
 }
 
@@ -280,7 +454,11 @@ async function initializeStorage(options = {}) {
   await pool.query(ADD_NOTIFICATION_COLUMN_SQL);
   await pool.query(CREATE_INDEX_SQL);
   await pool.query(CREATE_MEMBERS_VIEW_SQL);
+  await pool.query(CREATE_GUEST_TABLE_SQL);
+  await pool.query(CREATE_GUEST_INDEX_SQL);
+  await pool.query(CREATE_GUEST_EMAIL_INDEX_SQL);
   await migrateLegacyFile();
+  await migrateLegacyGuestFile();
   storageMode = "postgresql";
   return storageMode;
 }
@@ -307,6 +485,48 @@ async function createRegistration(value) {
   const inserted = await insertRegistration(registration);
   if (!inserted) throw new Error("registration storage is full");
   return inserted;
+}
+
+async function loadGuestRegistrations() {
+  if (storageMode === "uninitialized") await initializeStorage();
+  if (!pool) return loadFileGuestRegistrations();
+  const result = await pool.query("SELECT * FROM guest_registrations ORDER BY created_at DESC");
+  return result.rows.map(guestRegistrationFromRow);
+}
+
+async function createGuestRegistration(value) {
+  if (storageMode === "uninitialized") await initializeStorage();
+  if (!pool) return createFileGuestRegistration(value);
+  const now = new Date().toISOString();
+  const guest = {
+    id: crypto.randomBytes(12).toString("hex"),
+    createdAt: now,
+    updatedAt: now,
+    status: "new",
+    event: "Narxoz CTF 2026",
+    ...value,
+  };
+  const inserted = await insertGuestRegistration(guest);
+  if (!inserted) throw new Error("guest registration storage is full");
+  return inserted;
+}
+
+async function updateGuestStatus(id, status) {
+  if (!/^[a-f0-9]{24}$/.test(String(id)) || !ALLOWED_STATUSES.has(status)) return null;
+  if (storageMode === "uninitialized") await initializeStorage();
+  if (!pool) return updateFileGuestStatus(id, status);
+  const result = await pool.query(`
+    UPDATE guest_registrations
+    SET status = $2,
+        updated_at = now()
+    WHERE id = $1
+    RETURNING *
+  `, [id, status]);
+  return guestRegistrationFromRow(result.rows[0]);
+}
+
+function isDuplicateGuestError(error) {
+  return Boolean(error && (error.code === "23505" || error.code === "GUEST_EMAIL_EXISTS"));
 }
 
 async function findRegistration(id) {
@@ -367,17 +587,25 @@ function recordSubmission(ip) {
 
 module.exports = {
   FILE_PATH,
+  GUEST_FILE_PATH,
   ALLOWED_STATUSES,
+  GUEST_CATEGORIES,
   initializeStorage,
   validateRegistration,
+  validateGuestRegistration,
   loadRegistrations,
   createRegistration,
+  loadGuestRegistrations,
+  createGuestRegistration,
+  updateGuestStatus,
+  isDuplicateGuestError,
   findRegistration,
   updateStatus,
   recordNotification,
   submissionRetryAfter,
   recordSubmission,
   registrationFromRow,
+  guestRegistrationFromRow,
   secureConnectionString,
   resetStorageForTests,
 };

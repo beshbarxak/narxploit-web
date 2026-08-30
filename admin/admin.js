@@ -402,6 +402,147 @@
     applyFilters();
   }
 
+  function downloadGuestRegistrationsCsv(registrations) {
+    const rows = [[
+      "Registration ID", "Submitted", "Status", "Full name", "Email", "Phone",
+      "Telegram", "Organization", "Category", "City / country",
+    ]];
+    registrations.forEach((guest) => rows.push([
+      guest.id,
+      guest.createdAt,
+      guest.status,
+      guest.fullName,
+      guest.email,
+      guest.phone,
+      guest.telegram,
+      guest.organization,
+      guest.category,
+      guest.location,
+    ]));
+    const csv = "\uFEFF" + rows.map((row) => row.map(csvCell).join(",")).join("\r\n");
+    const url = URL.createObjectURL(new Blob([csv], { type: "text/csv;charset=utf-8" }));
+    const link = h("a", { href: url, download: `narxploit-guests-${new Date().toISOString().slice(0, 10)}.csv` });
+    document.body.appendChild(link);
+    link.click();
+    link.remove();
+    setTimeout(() => URL.revokeObjectURL(url), 1000);
+  }
+
+  async function renderGuestRegistrations(host) {
+    const loading = h("div", { class: "reg-empty", text: "Loading guest registrations…" });
+    host.appendChild(loading);
+    const response = await api("GET", "/api/guest-registrations");
+    if (!host.isConnected || state.active !== "guest-registrations") return;
+    loading.remove();
+    if (response.status !== 200) {
+      host.appendChild(h("div", { class: "reg-empty reg-empty--error", text: (response.data && response.data.error) || "Could not load guest registrations." }));
+      return;
+    }
+
+    const registrations = (response.data && response.data.registrations) || [];
+    const counts = { new: 0, reviewing: 0, approved: 0, rejected: 0 };
+    registrations.forEach((item) => { if (counts[item.status] != null) counts[item.status] += 1; });
+    host.appendChild(h("div", { class: "reg-summary" }, [
+      h("div", {}, [h("b", { text: registrations.length }), h("span", { text: "total" })]),
+      h("div", {}, [h("b", { text: counts.new }), h("span", { text: "new" })]),
+      h("div", {}, [h("b", { text: counts.reviewing }), h("span", { text: "reviewing" })]),
+      h("div", {}, [h("b", { text: counts.approved }), h("span", { text: "approved" })]),
+    ]));
+
+    if (!registrations.length) {
+      host.appendChild(h("div", { class: "reg-empty", text: "No guest registrations yet." }));
+      return;
+    }
+
+    const search = h("input", { type: "search", placeholder: "Search guest…", "aria-label": "Search guest registrations" });
+    const statusFilter = h("select", { "aria-label": "Filter guest registrations by status" });
+    [
+      ["", "All statuses"],
+      ["new", "New"],
+      ["reviewing", "Reviewing"],
+      ["approved", "Approved"],
+      ["rejected", "Rejected"],
+    ].forEach(([value, text]) => statusFilter.appendChild(h("option", { value, text })));
+    const shown = h("span", { class: "reg-tools__shown" });
+    const exportButton = h("button", { class: "btn", type: "button", text: "Export CSV" });
+    host.appendChild(h("div", { class: "reg-tools" }, [search, statusFilter, shown, exportButton]));
+
+    const list = h("div", { class: "reg-list" });
+    const entries = [];
+    let applyFilters = function () {};
+    registrations.forEach((guest) => {
+      const status = h("select", { class: `reg-status reg-status--${guest.status}`, "aria-label": `Status for ${guest.fullName}` });
+      ["new", "reviewing", "approved", "rejected"].forEach((value) => {
+        const option = h("option", { value, text: value });
+        option.selected = guest.status === value;
+        status.appendChild(option);
+      });
+      status.addEventListener("change", async () => {
+        const nextStatus = status.value;
+        status.disabled = true;
+        const result = await api("PUT", `/api/guest-registrations/${guest.id}`, { status: nextStatus });
+        status.disabled = false;
+        if (result.status === 200) {
+          guest.status = nextStatus;
+          status.className = `reg-status reg-status--${nextStatus}`;
+          applyFilters();
+          toast(`Guest registration marked ${nextStatus}`, "ok");
+        } else {
+          status.value = guest.status;
+          toast((result.data && result.data.error) || "Could not update guest status", "err");
+        }
+      });
+
+      const created = new Date(guest.createdAt);
+      const dateText = Number.isNaN(created.getTime()) ? guest.createdAt : created.toLocaleString();
+      const card = h("article", { class: "reg-card" });
+      card.appendChild(h("div", { class: "reg-card__head" }, [
+        h("div", {}, [
+          h("div", { class: "reg-card__id", text: `#${guest.id}` }),
+          h("h3", { text: guest.fullName }),
+          h("p", { text: `${guest.category} · submitted ${dateText}` }),
+        ]),
+        status,
+      ]));
+      const details = h("div", { class: "reg-members" });
+      details.appendChild(h("div", { class: "reg-member" }, [
+        h("div", { class: "reg-member__data" }, [
+          registrationDatum("Email", guest.email, guest.email ? `mailto:${guest.email}` : ""),
+          registrationDatum("Phone", guest.phone, guest.phone ? `tel:${guest.phone}` : ""),
+          registrationDatum("Telegram", guest.telegram),
+          registrationDatum("Organization", guest.organization),
+          registrationDatum("Category", guest.category),
+          registrationDatum("City / country", guest.location),
+        ]),
+      ]));
+      card.appendChild(details);
+      list.appendChild(card);
+      entries.push({ card, registration: guest, searchText: JSON.stringify(guest).toLowerCase() });
+    });
+    host.appendChild(list);
+
+    applyFilters = function () {
+      const query = search.value.trim().toLowerCase();
+      const requiredStatus = statusFilter.value;
+      let visible = 0;
+      entries.forEach((entry) => {
+        const match = (!query || entry.searchText.includes(query)) &&
+          (!requiredStatus || entry.registration.status === requiredStatus);
+        entry.card.hidden = !match;
+        if (match) visible += 1;
+      });
+      shown.textContent = `${visible} of ${entries.length} guests`;
+    };
+    search.addEventListener("input", applyFilters);
+    statusFilter.addEventListener("change", applyFilters);
+    exportButton.addEventListener("click", () => {
+      const visible = entries.filter((entry) => !entry.card.hidden).map((entry) => entry.registration);
+      downloadGuestRegistrationsCsv(visible);
+      toast(`Exported ${visible.length} guest${visible.length === 1 ? "" : "s"}`, "ok");
+    });
+    applyFilters();
+  }
+
   function renderSection(key) {
     const section = state.sections.find((item) => item.key === key) || state.sections[0];
     if (!section) return;
@@ -412,14 +553,16 @@
     main.textContent = "";
     main.appendChild(h("h2", { class: "sec-title", text: section.label || section.key }));
     main.appendChild(h("div", { class: "sec-help", text: `// ${section.key}` }));
-    const special = section.view === "registrations";
+    const special = Boolean(section.view);
     const saveBtn = document.getElementById("saveBtn");
     const reloadBtn = document.getElementById("reloadBtn");
     const modeLabel = document.getElementById("modeLabel");
     if (saveBtn) saveBtn.hidden = special;
     if (reloadBtn) reloadBtn.textContent = special ? "Refresh" : "Reload";
-    if (modeLabel) modeLabel.textContent = special ? "team registrations" : "content editor";
-    if (special) { renderRegistrations(main); return; }
+    if (modeLabel) modeLabel.textContent = section.view === "registrations" ? "team registrations" :
+      section.view === "guest-registrations" ? "guest registrations" : "content editor";
+    if (section.view === "registrations") { renderRegistrations(main); return; }
+    if (section.view === "guest-registrations") { renderGuestRegistrations(main); return; }
     (section.content || []).forEach((contentKey) => renderContentNode(contentKey, main));
   }
 
@@ -445,8 +588,9 @@
   }
 
   async function reload() {
-    if (state.active === "registrations") {
-      renderSection("registrations");
+    const activeSection = state.sections.find((section) => section.key === state.active);
+    if (activeSection && activeSection.view) {
+      renderSection(activeSection.key);
       toast("Registrations refreshed", "ok");
       return;
     }
