@@ -71,7 +71,7 @@
   function renderValues() {
     var wrap = $("[data-values]"); if (!wrap) return;
     var vals = [
-      ["learn by doing", "flags over lectures — you break real things from week one"],
+      ["learn by doing", "practical cybersecurity through guided, collaborative work"],
       ["ethics first", "authorized targets only, always"],
       ["everyone's welcome", "any major, any skill level, zero gatekeeping"],
       ["fun > winning", "the scoreboard is a bonus, not the point"],
@@ -128,12 +128,12 @@
     });
   }
 
-  function renderAcademy() {
-    var wrap = $("[data-academy]"); if (!wrap) return;
-    D.academy.forEach(function (w) {
-      wrap.appendChild(el("div", "week",
-        '<div class="week__n">' + esc(w.n) + "</div><h4>" + esc(w.title) + "</h4><p>" + esc(w.desc) + "</p>"));
-    });
+  function renderGettingStarted() {
+    var content = D.gettingStarted || {};
+    var title = $("[data-getting-started-title]");
+    var text = $("[data-getting-started-text]");
+    if (title && content.title) title.textContent = content.title;
+    if (text && content.text) text.textContent = content.text;
   }
 
   function renderFlagship() {
@@ -372,7 +372,7 @@
   /* -------------------------------- boot ---------------------------------- */
   setLinks();
   renderStats(); renderMarquee(); renderValues(); renderTimeline();
-  renderPrograms(); renderDivisions(); renderAcademy();
+  renderPrograms(); renderDivisions(); renderGettingStarted();
   renderFlagship(); renderEvents(); renderMembers();
   renderAchievements(); renderSteps(); renderFaq(); renderSponsors(); renderSocials();
   setLinks(); // re-apply for nodes injected above

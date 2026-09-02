@@ -125,38 +125,10 @@
       ]
     }
   ],
-  "academy": [
-    {
-      "n": "wk 01",
-      "title": "Terminal & Tooling",
-      "desc": "Linux, the shell, git, and your first hacking toolkit."
-    },
-    {
-      "n": "wk 02",
-      "title": "Web Exploitation",
-      "desc": "How the web breaks: injection, auth flaws, the OWASP basics."
-    },
-    {
-      "n": "wk 03",
-      "title": "Cryptography",
-      "desc": "Encoding vs encryption, classic ciphers, and where crypto fails."
-    },
-    {
-      "n": "wk 04",
-      "title": "Reverse Engineering",
-      "desc": "Reading binaries with Ghidra, static vs dynamic analysis."
-    },
-    {
-      "n": "wk 05",
-      "title": "Binary Exploitation",
-      "desc": "Memory, the stack, and your first buffer overflow."
-    },
-    {
-      "n": "wk 06",
-      "title": "Forensics & OSINT",
-      "desc": "File carving, packet analysis, and open-source investigation."
-    }
-  ],
+  "gettingStarted": {
+    "title": "A learning environment for Narxoz cybersecurity students.",
+    "text": "NarXploit is a collaborative environment where cybersecurity students at Narxoz University learn, exchange knowledge, and develop practical skills together."
+  },
   "flagship": {
     "name": "Narxoz CTF",
     "blurb": "An international, scenario-based cyber range CTF hosted by NarXploit and Narxoz University. Teams work through an isolated competition environment, completing connected technical objectives and submitting flags within the authorized infrastructure.",
@@ -317,7 +289,7 @@
   "faq": [
     {
       "q": "Do I need experience?",
-      "a": "No. A lot of our members opened a terminal for the first time at their first meeting. Week one of NarXploit Academy is built exactly for you."
+      "a": "No. A lot of our members opened a terminal for the first time at their first meeting. NarXploit is built to help cybersecurity students learn from the beginning."
     },
     {
       "q": "Which major can join?",

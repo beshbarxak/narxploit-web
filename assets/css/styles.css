@@ -486,18 +486,6 @@ body::after {
 .track__meta { display: flex; align-items: center; gap: 0.6rem; margin-top: 0.9rem; font-family: var(--f-mono); font-size: 0.74rem; color: var(--dim); }
 .track__meta .slot { color: var(--muted); }
 
-/* NarXploit Academy */
-.academy { display: grid; grid-template-columns: repeat(auto-fill, minmax(210px,1fr)); gap: 0.9rem; }
-.week {
-  border: 1px solid var(--line); border-radius: var(--radius-sm); padding: 1.1rem;
-  background: linear-gradient(180deg, rgba(255,255,255,0.02), transparent);
-  transition: border-color 0.25s, transform 0.25s;
-}
-.week:hover { border-color: var(--red-line); transform: translateY(-3px); }
-.week__n { font-family: var(--f-mono); font-size: 0.72rem; color: var(--red-glow); letter-spacing: 0.1em; }
-.week h4 { font-size: 1rem; margin: 0.35rem 0 0.3rem; }
-.week p { color: var(--muted); font-size: 0.84rem; }
-
 .flagship__prizes { display: flex; flex-wrap: wrap; gap: 0.55rem; margin-top: 1.15rem; }
 .flagship__prize { padding: 0.38rem 0.65rem; border: 1px solid var(--red-line); border-radius: 7px; color: var(--muted); font-family: var(--f-mono); font-size: 0.76rem; }
 .flagship__prize b { color: var(--red-glow); margin-right: 0.3rem; }

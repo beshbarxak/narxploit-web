@@ -79,12 +79,11 @@ const SCHEMA = {
     },
   },
 
-  academy: {
-    kind: "list", label: "NarXploit Academy weeks", titleField: "title", max: 30,
-    item: {
-      n:     { type: "text", label: "Marker (e.g. wk 01)", max: 20 },
-      title: { type: "text", label: "Title", max: 80, required: true },
-      desc:  { type: "textarea", label: "Description", max: 300 },
+  gettingStarted: {
+    kind: "object", label: "Getting Started",
+    fields: {
+      title: { type: "text", label: "Title", max: 140, required: true },
+      text:  { type: "textarea", label: "Description", max: 500, required: true },
     },
   },
 
@@ -203,7 +202,7 @@ const ADMIN_SECTIONS = [
   {
     key: "getting-started",
     label: "Getting Started",
-    content: ["academy", "faq"],
+    content: ["gettingStarted", "faq"],
   },
   {
     key: "events",
