@@ -130,7 +130,7 @@ window.NARX = {
     }
   ],
   "gettingStarted": {
-    "title": "A learning environment for Narxoz cybersecurity students.",
+    "title": "NarXploit Academy — a learning environment for Narxoz cybersecurity students.",
     "text": "NarXploit is a collaborative environment where cybersecurity students at Narxoz University learn, exchange knowledge, and develop practical skills together."
   },
   "flagship": {
